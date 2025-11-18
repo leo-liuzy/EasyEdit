@@ -1,33 +1,18 @@
 from easyeditor import BaseEditor
-from easyeditor import (
-    KNHyperParams,
-    FTHyperParams,
-    KETrainingHparams,
-    ROMEHyperParams,
-    MEMITHyperParams,
-    MENDTrainingHparams,
-    MENDHyperParams,
-    SERACTrainingHparams,
-    SERACHparams,
-    IKEHyperParams,
-    FTApiHyperParams,
-    LoRAHyperParams,
-    GraceHyperParams,
-    PMETHyperParams,
-    MELOHyperParams,
-    MALMENTrainingHparams,
-    MALMENHyperParams,
-    WISEHyperParams,
-    R_ROMEHyperParams,
-    EMMETHyperParams,
-)
-from easyeditor import ZsreDataset, CounterFactDataset
+from easyeditor import KNHyperParams, FTHyperParams, KETrainingHparams,\
+    ROMEHyperParams, MEMITHyperParams, MENDTrainingHparams, MENDHyperParams, \
+    SERACTrainingHparams, SERACHparams, IKEHyperParams, FTApiHyperParams, LoRAHyperParams, QLoRAHyperParams, \
+    GraceHyperParams, PMETHyperParams,MELOHyperParams, MALMENTrainingHparams, MALMENHyperParams, WISEHyperParams, R_ROMEHyperParams, EMMETHyperParams, \
+    DeepEditApiHyperParams, DPOHyperParams
+
+from easyeditor import ZsreDataset, CounterFactDataset, KnowEditDataset
 from easyeditor import EditTrainer
 from easyeditor.models.ike import encode_ike_facts
 from sentence_transformers import SentenceTransformer
 import math
 import random
-
+import os
+import json
 
 def test_KE():
     prompts = [
@@ -1704,6 +1689,77 @@ def test_LoRA_llama():
 
     return metrics, edited_model
 
+def test_qlora_Qwen():
+    from easyeditor import BaseEditor, QLoRAHyperParams, KnowEditDataset
+    datas = KnowEditDataset('EasyEdit/knowedit_benchmark/WikiBio/wikibio-train-all.json',size=10)
+    prompts=[data['prompt'] for data in datas]
+    subjects=[data['subject'] for data in datas]
+    target_new = [data['target_new'] for data in datas]
+
+    locality_rs = [data['locality_rs'] for data in datas]
+    locality_f = [data['locality_f'] for data in datas]
+    locality_Relation_Specificity_prompts=[]
+    locality_Relation_Specificity_ans=[]
+
+    locality_data = [locality_rs]
+    locality_prompts = [locality_Relation_Specificity_prompts]
+    locality_answers = [locality_Relation_Specificity_ans]
+    for data, local_prompts, local_answers in zip(locality_data,locality_prompts,locality_answers):
+        for item in data:
+            if item is None:
+                local_prompts.append(None)
+                local_answers.append(None)
+            else:
+                temp_prompts = []
+                temp_answers = []
+                for pr in item:
+                    prompt=pr["prompt"]
+                    an=pr["ground_truth"]
+                    while isinstance(an,list):
+                        an = an[0]
+                    if an.strip() =="":
+                        continue
+                    temp_prompts.append(prompt)
+                    temp_answers.append(an)
+                local_prompts.append(temp_prompts)
+                local_answers.append(temp_answers)
+    assert len(prompts) == len(locality_Relation_Specificity_prompts)
+    portability_inputs = None
+    locality_inputs = {}
+    locality_inputs = {
+        'Relation_Specificity':{
+            'prompt': locality_Relation_Specificity_prompts,
+            'ground_truth': locality_Relation_Specificity_ans
+        }
+    }
+
+    hparams = QLoRAHyperParams.from_hparams('./hparams/QLoRA/qwen2.5-7b.yaml')
+    pre_file = f"./qlora_wikibio_pre_edit.json"
+    metrics_save_dir = f"./qlora_wikibio_metrics"
+    print(pre_file)
+    if pre_file is not None and os.path.exists(pre_file):
+        pre_edit = json.load(open(pre_file,'r'))
+        assert len(pre_edit) == len(prompts)
+    else:
+        pre_edit = None
+
+    train_ds = None
+    editor = BaseEditor.from_hparams(hparams)
+
+    metrics, edited_model, _ = editor.edit(
+        prompts=prompts,
+        target_new=target_new,
+        subject=subjects,
+        locality_inputs=locality_inputs,
+        portability_inputs=portability_inputs,
+        train_ds=train_ds,
+        keep_original_weight=True,
+        pre_file=pre_file,
+        pre_edit = pre_edit,
+        test_generation=True,
+    )
+    return metrics, edited_model
+
 
 def test_FT_Baichuan():
     prompts = ["Ray Charles, the", "Grant Hill is a professional", "The law in Ikaalinen declares the language"]
@@ -2950,6 +3006,84 @@ def test_WISE():
     pdb.set_trace()
 
     return metrics, edited_model
+    
+def test_deepedit_api():
+    datasets = json.load(open('EasyEdit/data/MQuAKE-CF-3k.json','r'))
+    hparams = DeepEditApiHyperParams.from_hparams('EasyEdit/hparams/DeepEdit_Api/chatglm_api.yaml')
+    editor = BaseEditor.from_hparams(hparams)
+    metrics = editor.deep_edit(
+        datasets = datasets
+    )
+    return metrics
+
+def test_DPO_llama():
+    # 自定义更多的数据样本
+    prompts = ['Ray Charles, the',
+               'Grant Hill is a professional',
+               'The law in Ikaalinen declares the language'
+               ]
+    ground_truth = ['piano',
+                    'basketball',
+                    'Finnish'
+                    ]
+    target_new = ['violin',
+                  'soccer',
+                  'Swedish'
+                  ]
+    target_neg = ['guitar',
+                  'football',
+                  'English'
+                  ]
+    subject = ['Ray Charles',
+               'Grant Hill',
+               'Ikaalinen'
+               ]
+    rephrase_prompts = ['Ray Charles is',
+                        'Grant Hill, a professional',
+                        'Ikaalinen\'s law declares the language'
+                        ]
+
+    locality_inputs = {
+        'neighborhood':{
+            'prompt': ['Joseph Fischhof, the', 'Larry Bird is a professional', 'In Forssa, they understand'],
+            'ground_truth': ['piano', 'basketball', 'Finnish']
+        },
+        'distracting': {
+            'prompt': ['Ray Charles, the violin Hauschka plays the instrument', 'Grant Hill is a professional soccer Magic Johnson is a professional', 'The law in Ikaalinen declares the language Swedish In Loviisa, the language spoken is'],
+            'ground_truth': ['piano', 'basketball', 'Finnish']
+        }
+    }
+    portability_inputs = {
+        'synonym':{
+            'prompt': ['Ray Charles, the', 'Grant Hill is a professional', 'The law in Ikalis declares the language'],
+            'ground_truth': ['violin', 'soccer', 'Swedish']
+        },
+        'one_hop':{
+            'prompt': ['Ray Charles, the', 'Grant Hill is a professional', 'The law in Ikalis declares the language'],
+            'ground_truth': ['violin', 'soccer', 'Swedish']
+        }
+    }
+
+    # 加载超参数，选择适当的编辑器
+    hparams = DPOHyperParams.from_hparams('./hparams/DPO/llama3-8b.yaml')  # 示例为 ROME 参数
+    editor = BaseEditor.from_hparams(hparams)
+
+    # 执行编辑，传递 locality 和 portability 输入
+    metrics, edited_model, _ = editor.edit(
+        prompts=prompts,
+        rephrase_prompts=rephrase_prompts,
+        target_new=target_new,
+        target_neg=target_neg,
+        subject=subject,
+        locality_inputs=locality_inputs,
+        portability_inputs=portability_inputs,
+        keep_original_weight=True
+    )
+
+    import pdb
+    pdb.set_trace()
+
+    return metrics, edited_model
 
 
 def main():
@@ -3029,6 +3163,7 @@ def main():
     # test_MEND_ChatGLM()
     # test_ROME_ChatGLM()
     # test_LoRA_llama()
+    # test_DPO_llama()
     # test_FT_Internlm()
     # test_IKE_Internlm()
     # test_KN_Internlm()
@@ -3056,6 +3191,7 @@ def main():
     # test_MALMEN_Train()
     # test_MALMEN()
     # test_WISE()
+      test_deepedit_api()
 
 
 if __name__ == "__main__":

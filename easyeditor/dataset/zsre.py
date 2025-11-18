@@ -30,27 +30,33 @@ class ZsreDataset(Dataset):
             self.max_length = 40
 
         # For Meta Training
-        if config is not None and hasattr(config, "tokenizer_name"):
-            tok_name = config.tokenizer_name if config.tokenizer_name is not None else config.model.name
-            tokenizer = AutoTokenizer.from_pretrained(tok_name, trust_remote_code=True)
+        if config is not None and hasattr(config, 'tokenizer_name'):
+            tok_name = (
+                config.tokenizer_name
+                if config.tokenizer_name is not None
+                else config.model.name
+            )
             # tokenizer = getattr(transformers, config.tokenizer_class).from_pretrained(
             #     tok_name, trust_remote_code=True
             # )
-            if isinstance(tokenizer, GPT2Tokenizer) or isinstance(tokenizer, GPT2TokenizerFast):
+            tokenizer = AutoTokenizer.from_pretrained(
+                tok_name, trust_remote_code=True
+            )
+            if 'gpt' in tok_name.lower(): # isinstance(tokenizer, GPT2Tokenizer) or isinstance(tokenizer, GPT2TokenizerFast):
                 tokenizer.pad_token_id = tokenizer.eos_token_id
-                tokenizer.padding_side = "left"
-                print("GPTTokenizer Detected, Set pad token id and left padding!!!")
-            elif isinstance(tokenizer, LlamaTokenizer) or "Llama" in tok_name:
+                tokenizer.padding_side = 'left'
+                print('GPTTokenizer Detected, Set pad token id and left padding!!!')
+            elif 'llama' in tok_name.lower():
                 tokenizer.pad_token_id = tokenizer.eos_token_id
-                tokenizer.padding_side = "left"
-                print("LlamaTokenizer Detected, Set pad token id and left padding!!!")
-            elif "qwen" in config.model_name.lower():
-                tokenizer.eos_token = "<|endoftext|>"
-                tokenizer.pad_token = "<|endoftext|>"
-                tokenizer.unk_token = "<|endoftext|>"
+                tokenizer.padding_side = 'left'
+                print('LlamaTokenizer Detected, Set pad token id and left padding!!!')
+            elif 'qwen' in tok_name.lower():
+                tokenizer.eos_token='<|endoftext|>'
+                tokenizer.pad_token='<|endoftext|>'
+                tokenizer.unk_token='<|endoftext|>'
                 # tokenizer.padding_side = 'left'
                 # print('QwenTokenizer Detected, Set pad token id and left padding!!!')
-            elif "mistral" in config.model_name.lower():
+            elif 'mistral' in tok_name.lower():
                 tokenizer.pad_token_id = tokenizer.eos_token_id
                 tokenizer.padding_side = "left"
                 print("MistralTokenizer Detected, Set pad token id and left padding!!!")

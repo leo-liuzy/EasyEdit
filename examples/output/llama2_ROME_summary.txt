@@ -1,0 +1,1 @@
+Metrics Summary:  {'pre': {'rewrite_acc': 0.40287348593761324, 'rephrase_acc': 0.3949073802014978, 'portability': {'one_hop_acc': 0.5672075521932163}}, 'post': {'rewrite_acc': 0.79885924, 'rephrase_acc': 0.9106373349140949, 'locality': {'neighborhood_acc': 0.9824064108060634}, 'portability': {'one_hop_acc': 0.5928813952455042}}}

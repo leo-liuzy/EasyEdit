@@ -36,6 +36,11 @@ class WISEHyperParams(HyperParams):
     batch_size: int = 1
     max_length: int = 30
     model_parallel: bool = False
+    use_chat_template: bool = False
+
+    # Save and Load
+    save_path: str = None
+    load_path: str = None
 
     @classmethod
     def from_hparams(cls, hparams_name_or_path: str):

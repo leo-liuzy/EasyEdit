@@ -6,8 +6,8 @@ import torch
 import numpy as np
 import random
 from ..models.melo.melo import LORA
-from transformers import AutoTokenizer, AutoModelForCausalLM, AutoModel
-from transformers import LlamaTokenizer
+from transformers import AutoTokenizer, AutoModelForCausalLM, AutoModel, BitsAndBytesConfig
+from transformers import LlamaTokenizer,PreTrainedTokenizerFast, LlamaTokenizerFast
 from transformers import T5ForConditionalGeneration, T5Tokenizer
 from transformers import GPT2TokenizerFast, GPT2Tokenizer
 from ..util.globals import *
@@ -65,126 +65,101 @@ class BaseEditor:
         LOG.info("Instantiating model")
 
         if type(self.model_name) is str:
-            device_map = "auto" if hparams.model_parallel else None
-            torch_dtype = torch.float16 if hasattr(hparams, "fp16") and hparams.fp16 else torch.float32
-            if "t5" in self.model_name.lower():
-                self.model = T5ForConditionalGeneration.from_pretrained(
-                    self.model_name, torch_dtype=torch_dtype, device_map=device_map
+            device_map = 'auto' if hparams.model_parallel else None
+            torch_dtype = torch.float16 if hasattr(hparams, 'fp16') and hparams.fp16 else torch.float32
+            
+            # QLoRA configuration
+            if hparams.alg_name == 'QLoRA':
+                bnb_config = BitsAndBytesConfig(
+                    load_in_4bit=(hparams.quantization_bit == 4),
+                    bnb_4bit_use_double_quant=hparams.double_quant,
+                    bnb_4bit_quant_type=hparams.quant_type,
+                    bnb_4bit_compute_dtype=torch.bfloat16
                 )
+                model_kwargs = {
+                    "quantization_config": bnb_config,
+                    "torch_dtype": torch_dtype,
+                    "device_map": {'': hparams.device}
+                }
+            else:
+                model_kwargs = {
+                    "torch_dtype": torch_dtype,
+                    "device_map": device_map
+                }
+
+            if 't5' in self.model_name.lower():
+                self.model = T5ForConditionalGeneration.from_pretrained(self.model_name, **model_kwargs)
                 self.tok = T5Tokenizer.from_pretrained(self.model_name)
-            elif "gpt-3.5" in self.model_name.lower():
+            elif 'chatglm-api' in self.model_name.lower():
                 self.model, self.tok = None, None
-            elif "gpt" in self.model_name.lower():
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    self.model_name, torch_dtype=torch_dtype, device_map=device_map
-                )
+                self.hparams = hparams
+                return
+            elif 'gpt-3.5' in self.model_name.lower():
+                self.model, self.tok = None, None
+            elif 'gpt' in self.model_name.lower():
+                self.model = AutoModelForCausalLM.from_pretrained(self.model_name, **model_kwargs)
                 self.tok = GPT2Tokenizer.from_pretrained(self.model_name)
                 self.tok.pad_token_id = self.tok.eos_token_id
-            elif "llama" in self.model_name.lower():
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    self.model_name, torch_dtype=torch_dtype, device_map=device_map
-                )
-                self.tok = AutoTokenizer.from_pretrained(self.model_name, use_fast=False)
+            elif 'llama' in self.model_name.lower():
+                self.model = AutoModelForCausalLM.from_pretrained(self.model_name, **model_kwargs)
+                self.tok = AutoTokenizer.from_pretrained(self.model_name)
                 self.tok.pad_token_id = self.tok.eos_token_id
-            elif "baichuan" in self.model_name.lower():
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    self.model_name, torch_dtype=torch_dtype, trust_remote_code=True, device_map=device_map
-                )
-                self.tok = AutoTokenizer.from_pretrained(self.model_name, trust_remote_code=True)
+            elif 'baichuan' in self.model_name.lower():
+                self.model = AutoModelForCausalLM.from_pretrained(self.model_name, **model_kwargs, trust_remote_code=True)
+                self.tok = AutoTokenizer.from_pretrained(self.model_name,trust_remote_code=True)
                 self.tok.pad_token_id = self.tok.eos_token_id
-            elif "chatglm" in self.model_name.lower():
-                self.model = AutoModel.from_pretrained(
-                    self.model_name, trust_remote_code=True, torch_dtype=torch_dtype, device_map=device_map
-                )
-                self.tok = AutoTokenizer.from_pretrained(self.model_name, trust_remote_code=True)
-                if "chatglm2" in self.model_name.lower():
+            elif 'chatglm' in self.model_name.lower():
+                self.model = AutoModel.from_pretrained(self.model_name,trust_remote_code=True, **model_kwargs)
+                self.tok = AutoTokenizer.from_pretrained(self.model_name,trust_remote_code=True)
+                if 'chatglm2'in self.model_name.lower(): 
                     self.tok.unk_token_id = 64787
                 else:
                     self.tok.pad_token_id = self.tok.eos_token_id
-            elif "internlm" in self.model_name.lower():
-                self.model = AutoModel.from_pretrained(
-                    self.model_name, trust_remote_code=True, torch_dtype=torch_dtype, device_map=device_map
-                )
-                self.tok = AutoTokenizer.from_pretrained(self.model_name, trust_remote_code=True)
+            elif 'internlm' in self.model_name.lower():
+                self.model = AutoModel.from_pretrained(self.model_name,trust_remote_code=True, **model_kwargs)
+                self.tok = AutoTokenizer.from_pretrained(self.model_name,trust_remote_code=True)
                 self.tok.pad_token_id = self.tok.eos_token_id
-            elif "qwen2" in self.model_name.lower():
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    self.model_name,
-                    trust_remote_code=True,
-                    torch_dtype=torch_dtype if hparams.alg_name not in ["MEND"] else torch.bfloat16,
-                    device_map=device_map,
-                )
-                self.tok = AutoTokenizer.from_pretrained(
-                    self.model_name,
-                    eos_token="<|endoftext|>",
-                    pad_token="<|endoftext|>",
-                    unk_token="<|endoftext|>",
-                    trust_remote_code=True,
-                )
-            elif "qwen" in self.model_name.lower():
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    self.model_name, fp32=False, trust_remote_code=True, device_map=device_map
-                )
-                self.tok = AutoTokenizer.from_pretrained(
-                    self.model_name,
-                    eos_token="<|endoftext|>",
-                    pad_token="<|endoftext|>",
-                    unk_token="<|endoftext|>",
-                    trust_remote_code=True,
-                )
-            elif "mistral" in self.model_name.lower():
-                self.model = AutoModelForCausalLM.from_pretrained(
-                    self.model_name, torch_dtype=torch_dtype, device_map=device_map
-                )
+            elif 'qwen2' in self.model_name.lower():
+                self.model = AutoModelForCausalLM.from_pretrained(self.model_name,trust_remote_code=True, torch_dtype=torch_dtype if hparams.alg_name not in ['MEND'] else torch.bfloat16, device_map=device_map)
+                self.tok = AutoTokenizer.from_pretrained(self.model_name, eos_token='<|endoftext|>', pad_token='<|endoftext|>',unk_token='<|endoftext|>', trust_remote_code=True)
+            elif 'qwen' in self.model_name.lower():
+                self.model = AutoModelForCausalLM.from_pretrained(self.model_name,fp32=False,trust_remote_code=True, **model_kwargs)
+                self.tok = AutoTokenizer.from_pretrained(self.model_name, eos_token='<|endoftext|>', pad_token='<|endoftext|>',unk_token='<|endoftext|>', trust_remote_code=True)
+            elif 'mistral' in self.model_name.lower():
+                self.model = AutoModelForCausalLM.from_pretrained(self.model_name, **model_kwargs)
                 self.tok = AutoTokenizer.from_pretrained(self.model_name)
                 self.tok.pad_token_id = self.tok.eos_token_id
             else:
                 raise NotImplementedError
 
-            if (
-                self.tok is not None
-                and (
-                    isinstance(self.tok, GPT2Tokenizer)
-                    or isinstance(self.tok, GPT2TokenizerFast)
-                    or isinstance(self.tok, LlamaTokenizer)
-                )
-                and (hparams.alg_name not in ["ROME", "MEMIT", "EMMET", "R-ROME"])
-            ):
-                LOG.info("AutoRegressive Model detected, set the padding side of Tokenizer to left...")
-                self.tok.padding_side = "left"
-            if (
-                self.tok is not None
-                and (
-                    "mistral" in self.model_name.lower()
-                    or "llama" in self.model_name.lower()
-                    or "qwen" in self.model_name.lower()
-                )
-                and (hparams.alg_name in ["ROME", "MEMIT", "EMMET", "R-ROME"])
-            ):
-                LOG.info("AutoRegressive Model detected, set the padding side of Tokenizer to right...")
-                self.tok.padding_side = "right"
+            if self.tok is not None and (isinstance(self.tok, GPT2Tokenizer) or isinstance(self.tok, GPT2TokenizerFast) or isinstance(self.tok, LlamaTokenizer) or isinstance(self.tok, LlamaTokenizerFast) or isinstance(self.tok, PreTrainedTokenizerFast)) and (hparams.alg_name not in ['ROME', 'MEMIT', 'EMMET', 'R-ROME','AlphaEdit','CORE']):
+                LOG.info('AutoRegressive Model detected, set the padding side of Tokenizer to left...')
+                self.tok.padding_side = 'left'
+            if self.tok is not None and ('mistral' in self.model_name.lower() or 'llama' in self.model_name.lower() or 'qwen' in self.model_name.lower()) and (hparams.alg_name in ['ROME', 'MEMIT', 'EMMET', 'R-ROME','AlphaEdit', 'CORE']):
+                LOG.info('AutoRegressive Model detected, set the padding side of Tokenizer to right...')
+                self.tok.padding_side = 'right'
         else:
             self.model, self.tok = self.model_name
 
         if hparams.model_parallel:
             hparams.device = str(self.model.device).split(":")[1]
-        if not hparams.model_parallel and hasattr(hparams, "device"):
-            self.model.to(f"cuda:{hparams.device}")
+        if not hparams.model_parallel and hasattr(hparams, 'device') and hparams.alg_name != 'QLoRA':
+            self.model.to(f'cuda:{hparams.device}')
 
         self.hparams = hparams
 
-    def edit(
-        self,
-        prompts: Union[str, List[str]],
-        target_new: Union[str, List[str]],
-        ground_truth: Optional[Union[str, List[str]]] = None,
-        rephrase_prompts: Optional[Union[str, List[str]]] = None,
-        locality_inputs: Optional[Dict] = None,
-        portability_inputs: Optional[Dict] = None,
-        sequential_edit=False,
-        verbose=True,
-        **kwargs,
-    ):
+    def edit(self,
+             prompts: Union[str, List[str]],
+             target_new: Union[str, List[str]],
+             ground_truth: Optional[Union[str, List[str]]] = None,
+             target_neg: Optional[Union[str, List[str]]] = None,
+             rephrase_prompts: Optional[Union[str, List[str]]] = None,
+             locality_inputs:  Optional[Dict] = None,
+             portability_inputs: Optional[Dict] = None,
+             sequential_edit=False,
+             verbose=True,
+             **kwargs
+             ):
         """
         `prompts`: list or str
             the prompts to edit
@@ -226,24 +201,22 @@ class BaseEditor:
         if "requests" in kwargs.keys():
             requests = kwargs["requests"]
         else:
-            requests = _prepare_requests(
-                prompts, target_new, ground_truth, rephrase_prompts, locality_inputs, portability_inputs, **kwargs
-            )
+            requests = _prepare_requests(prompts, target_new, ground_truth, target_neg, rephrase_prompts, locality_inputs, portability_inputs, **kwargs)
 
         return self.edit_requests(requests, sequential_edit, verbose, test_generation=test_generation, **kwargs)
 
-    def batch_edit(
-        self,
-        prompts: List[str],
-        target_new: List[str],
-        ground_truth: Optional[List[str]] = None,
-        rephrase_prompts: Optional[List[str]] = None,
-        locality_prompts: Optional[List[str]] = None,
-        locality_ground_truth: Optional[List[str]] = None,
-        keep_original_weight=False,
-        verbose=True,
-        **kwargs,
-    ):
+    def batch_edit(self,
+                   prompts: List[str],
+                   target_new: List[str],
+                   ground_truth: Optional[List[str]] = None,
+                   target_neg: Optional[List[str]] = None,
+                   rephrase_prompts: Optional[List[str]] = None,
+                   locality_inputs: Optional[Dict] = None,
+                   portability_inputs: Optional[Dict] = None,
+                   sequential_edit=False,
+                   verbose=True,
+                   **kwargs
+                   ):
         """
         `prompts`: list or str
             the prompts to edit
@@ -266,9 +239,9 @@ class BaseEditor:
             self.alg_name
         ), f"The Method {self.alg_name} can not batch edit examples."
 
-        requests = _prepare_requests(
-            prompts, target_new, ground_truth, rephrase_prompts, locality_prompts, locality_ground_truth, **kwargs
-        )
+        assert BatchEditor.is_batchable_method(self.alg_name), f'The Method {self.alg_name} can not batch edit examples.'
+
+        requests = _prepare_requests(prompts, target_new, ground_truth, target_neg, rephrase_prompts, locality_inputs, portability_inputs, **kwargs)
 
         assert hasattr(self.hparams, "batch_size"), f"Method {self.alg_name} found, pls specify the batch_size...."
         all_metrics = []
@@ -281,8 +254,7 @@ class BaseEditor:
                 record_chunks,
                 self.hparams,
                 copy=False,
-                return_orig_weights=True,
-                keep_original_weight=keep_original_weight,
+                return_orig_weights=True
             )
             exec_time = time() - start
             LOG.info(f"Execution editing took {exec_time}")
@@ -307,9 +279,21 @@ class BaseEditor:
 
                 chunk_metrics.append(metrics)
 
-            with torch.no_grad():
-                for k, v in weights_copy.items():
-                    nethook.get_parameter(self.model, k)[...] = v.to(f"cuda:{self.hparams.device}")
+            if sequential_edit:
+                self.model = edited_model
+            else:
+                if self.alg_name == 'KN' or self.alg_name == 'GRACE' or self.alg_name == 'WISE':
+                    with torch.no_grad():
+                        weights_copy()
+                elif self.alg_name == 'LoRA' or self.alg_name == 'QLoRA' or self.alg_name == 'DPO':
+                    edited_model.unload()
+                    del self.model.peft_config
+                elif self.alg_name == 'MELO':
+                    self.model = edited_model
+                else:
+                    with torch.no_grad():
+                        for k, v in weights_copy.items():
+                            nethook.get_parameter(self.model, k)[...] = v.to(f"cuda:{self.hparams.device}")
 
             for i, request in enumerate(record_chunks):
                 chunk_metrics[i]["pre"] = compute_edit_quality(
@@ -321,6 +305,18 @@ class BaseEditor:
                     self.hparams.device,
                     test_generation=test_generation,
                 )
+
+                if 'locality' in chunk_metrics[i]['post'].keys():
+                    for locality_key in request['locality'].keys():
+                        locality_result = []
+                        if hasattr(self.hparams, 'evaluation_type') and self.hparams.evaluation_type == "LLM-judge":
+                            locality_result.append(float(chunk_metrics[i]['post']['locality'][f'{locality_key}_output']==chunk_metrics[i]['pre']['locality'][f'{locality_key}_output']))
+                        else:
+                            for ans, label in zip(chunk_metrics[i]['post']['locality'][f'{locality_key}_output'], chunk_metrics[i]['pre']['locality'][f'{locality_key}_output']):
+                                locality_result.append(np.mean(np.equal(ans, label)))
+                        chunk_metrics[i]['post']['locality'][f'{locality_key}_acc'] = locality_result
+                        chunk_metrics[i]['post']['locality'].pop(f'{locality_key}_output')
+                    chunk_metrics[i]['pre'].pop('locality')
 
                 if verbose:
                     LOG.info(f"{i} editing: {request['prompt']} -> {request['target_new']}  \n {chunk_metrics[i]}")
@@ -386,8 +382,8 @@ class BaseEditor:
                 json.dump(all_metrics, open(kwargs["pre_file"], "w"), indent=4)
 
         def edit_func(request):
-            if self.alg_name == "IKE":
-                edited_model, weights_copy, icl_examples = (
+            if self.alg_name == 'IKE' or self.alg_name == 'ICE':
+                edited_model, weights_copy, icl_examples = self.model, {}, self.apply_algo(
                     self.model,
                     {},
                     self.apply_algo(
@@ -423,23 +419,16 @@ class BaseEditor:
             return edited_model, weights_copy, icl_examples
 
         def edit_evaluation(all_metrics, request, edited_model, idx, test_generation, icl_examples, **kwargs):
-            eval_metric = kwargs["eval_metric"] if "eval_metric" in kwargs.keys() else "exact match"
-            if self.alg_name == "IKE":
-                all_metrics[idx].update(
-                    {
-                        "case_id": idx,
-                        "requested_rewrite": request,
-                        "post": compute_icl_edit_quality(
-                            self.model,
-                            self.model_name,
-                            self.hparams,
-                            self.tok,
-                            icl_examples,
-                            request,
-                            self.hparams.device,
-                        ),
-                    }
-                )
+            eval_metric= kwargs['eval_metric'] if 'eval_metric' in kwargs.keys() else 'exact match'
+            if self.alg_name == 'IKE':
+                all_metrics[idx].update({
+                    'case_id': idx,
+                    "requested_rewrite": request,
+                    "post": compute_icl_edit_quality(self.model, self.model_name, self.hparams, self.tok, icl_examples, request, self.hparams.device ,test_generation=test_generation),
+                })
+                if "metric_kwargs" in kwargs:
+                    all_metrics[idx].update(compute_sent_metric(self.model, edited_model, self.model_name, self.hparams, self.tok,metric_kwargs=kwargs["metric_kwargs"][idx], device=self.hparams.device))
+    
             else:
                 all_metrics[idx].update(
                     {
@@ -458,28 +447,18 @@ class BaseEditor:
                     }
                 )
                 if "metric_kwargs" in kwargs:
-                    all_metrics[idx].update(
-                        compute_sent_metric(
-                            self.model,
-                            edited_model,
-                            self.model_name,
-                            self.hparams,
-                            self.tok,
-                            metric_kwargs=kwargs["metric_kwargs"][idx],
-                            device=self.hparams.device,
-                        )
-                    )
-                if "locality" in all_metrics[idx]["post"].keys():
-                    for locality_key in request["locality"].keys():
+                    all_metrics[idx].update(compute_sent_metric(self.model, edited_model, self.model_name, self.hparams, self.tok,metric_kwargs=kwargs["metric_kwargs"][idx], device=self.hparams.device))
+                if 'locality' in all_metrics[idx]['post'].keys() and not hasattr(self.hparams, 'evaluation_type'):
+                    for locality_key in request['locality'].keys():
                         locality_result = []
-                        for ans, label in zip(
-                            all_metrics[idx]["post"]["locality"][f"{locality_key}_output"],
-                            all_metrics[idx]["pre"]["locality"][f"{locality_key}_output"],
-                        ):
-                            locality_result.append(np.mean(np.equal(ans, label)))
-                        all_metrics[idx]["post"]["locality"][f"{locality_key}_acc"] = locality_result
-                        all_metrics[idx]["post"]["locality"].pop(f"{locality_key}_output")
-                    all_metrics[idx]["pre"].pop("locality")
+                        if hasattr(self.hparams, 'evaluation_type'):
+                            locality_result.append(float(all_metrics[idx]['post']['locality'][f'{locality_key}_output']==all_metrics[idx]['pre']['locality'][f'{locality_key}_output']))
+                        else:
+                            for ans, label in zip(all_metrics[idx]['post']['locality'][f'{locality_key}_output'], all_metrics[idx]['pre']['locality'][f'{locality_key}_output']):
+                                locality_result.append(np.mean(np.equal(ans, label)))
+                        all_metrics[idx]['post']['locality'][f'{locality_key}_acc'] = locality_result
+                        all_metrics[idx]['post']['locality'].pop(f'{locality_key}_output')
+                    all_metrics[idx]['pre'].pop('locality')
 
             if verbose:
                 LOG.info(f"{idx} editing: {request['prompt']} -> {request['target_new']}  \n\n {all_metrics[idx]}")
@@ -487,6 +466,11 @@ class BaseEditor:
         if sequential_edit:
             for i, request in enumerate(tqdm(requests, total=len(requests))):
                 edited_model, weights_copy, icl_examples = edit_func(request)
+            if self.alg_name == 'LoRA' or self.alg_name == 'QLoRA' or self.alg_name == 'DPO':
+                self.model = edited_model
+            if self.alg_name == 'WISE' and hasattr(self.hparams, 'save_path') and self.hparams.save_path:
+                print("Start saving the WISE model!")
+                edited_model.save(self.hparams.save_path)
             for i, request in enumerate(requests):
                 edit_evaluation(all_metrics, request, edited_model, i, test_generation, icl_examples, **kwargs)
         else:
@@ -499,14 +483,10 @@ class BaseEditor:
                 if self.alg_name == "KN" or self.alg_name == "GRACE" or self.alg_name == "WISE":
                     with torch.no_grad():
                         weights_copy()
-                elif self.alg_name == "LoRA":
+                elif self.alg_name == 'LoRA' or self.alg_name == 'QLoRA' or self.alg_name == 'DPO':
                     edited_model.unload()
                     del self.model.peft_config
                 elif self.alg_name == "MELO":
-                    self.model = edited_model
-                elif self.alg_name == "LoRA":
-                    self.model = edited_model
-                elif self.alg_name == "MEMIT":
                     self.model = edited_model
                 else:
                     with torch.no_grad():
@@ -515,7 +495,7 @@ class BaseEditor:
 
         if isinstance(edited_model, LORA):
             edited_model = edited_model.model
-        if len(all_metrics) != 0:
+        if not hasattr(self.hparams, 'evaluation_type') or self.hparams.evaluation_type != "generate-text":
             summary_metrics(all_metrics)
 
         return all_metrics, edited_model, weights_copy
@@ -572,6 +552,7 @@ class BaseEditor:
         prompts: Union[str, List[str]],
         target_new: Union[str, List[str]],
         ground_truth: Optional[Union[str, List[str]]] = None,
+        target_neg: Optional[Union[str, List[str]]] = None,
         rephrase_prompts: Optional[Union[str, List[str]]] = None,
         locality_inputs: Optional[Dict] = None,
         portability_inputs: Optional[Dict] = None,
@@ -590,10 +571,8 @@ class BaseEditor:
         if "requests" in kwargs.keys():
             requests = kwargs["requests"]
         else:
-            requests = _prepare_requests(
-                prompts, target_new, ground_truth, rephrase_prompts, locality_inputs, portability_inputs, **kwargs
-            )
-
+            requests = _prepare_requests(prompts, target_new, ground_truth, target_neg, rephrase_prompts, locality_inputs, portability_inputs, **kwargs)
+        
         def text_generate(
             model,
             model_name,
@@ -830,12 +809,12 @@ class BaseEditor:
                 if self.alg_name == "KN" or self.alg_name == "GRACE" or self.alg_name == "WISE":
                     with torch.no_grad():
                         weights_copy()
-                elif self.alg_name == "LoRA":
+                elif self.alg_name == 'LoRA' or self.alg_name == 'QLoRA' or self.alg_name == 'DPO':
                     edited_model.unload()
                     del self.model.peft_config
                 elif self.alg_name == "MELO":
                     self.model = edited_model
-                elif self.alg_name == "LoRA":
+                elif self.alg_name == 'LoRA' or self.alg_name == 'QLoRA' or self.alg_name == 'DPO':
                     self.model = edited_model
                 else:
                     with torch.no_grad():
@@ -848,3 +827,12 @@ class BaseEditor:
             summary_metrics(all_results)
 
         return all_results, edited_model, weights_copy
+
+    def deep_edit(
+        self,
+        datasets
+    ):
+        metrics = self.apply_algo(datasets, self.hparams)
+        return metrics
+
+

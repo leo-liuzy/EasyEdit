@@ -2,6 +2,8 @@ from typing import Optional, Union, List, Tuple, Dict
 import os
 import json
 import numpy as np
+import random
+import math
 
 def _chunks(arr, n):
     """Yield successive n-sized chunks from arr."""
@@ -36,14 +38,14 @@ def summary_metrics(all_metrics):
     mean_metrics = dict()
     for eval in ["pre", "post"]:
         mean_metrics[eval] = dict()
-        for key in ["rewrite_acc", "rephrase_acc", 'rewrite_ppl']:
+        for key in ["rewrite_acc", "rephrase_acc", 'rewrite_ppl', 'ood_acc']:
             if key in all_metrics[0][eval].keys():
                 mean_metrics[eval][key] = np.mean([metric[eval][key] for metric in all_metrics])
         for key in ["locality", "portability"]:
             if key in all_metrics[0][eval].keys() and all_metrics[0][eval][key] != {}:
                 mean_metrics[eval][key] = dict()
                 for lkey in get_all_acc_keys(all_metrics):
-                    metrics = [metric[eval][key][lkey] for metric in all_metrics if lkey in metric[eval][key].keys()]
+                    metrics = [np.mean(metric[eval][key][lkey]) for metric in all_metrics if lkey in metric[eval][key].keys()]
                     if len(metrics) > 0:
                         mean_metrics[eval][key][lkey] = np.mean(metrics)
                     # mean_metrics[eval][key][lkey] = np.mean(
@@ -55,6 +57,7 @@ def summary_metrics(all_metrics):
 def _prepare_requests(prompts: Union[str, List[str]],
                       target_new: Union[str, List[str]],
                       ground_truth: Union[str, List[str]],
+                      target_neg: Optional[Union[str, List[str]]] = None,
                       rephrase_prompts: Optional[Union[str, List[str]]] = None,
                       locality_inputs: Optional[Dict] = None,
                       portability_inputs: Optional[Dict] = None,
@@ -70,6 +73,17 @@ def _prepare_requests(prompts: Union[str, List[str]],
     }
     for prompt, ground_truth_, target_new_ in zip(prompts, ground_truth, target_new)
     ]
+
+    if target_neg is not None:
+        if isinstance(target_neg, str):
+            target_neg = [target_neg,]
+        assert len(target_neg) == len(prompts)
+        for i, request in enumerate(requests):
+            request.update(
+                {
+                    'target_neg': target_neg[i]
+                }
+            )
 
     if 'subject' in kwargs:
         if isinstance(kwargs['subject'], str):
@@ -88,8 +102,10 @@ def _prepare_requests(prompts: Union[str, List[str]],
     if 'loc_prompts' in kwargs:
         if isinstance(kwargs['loc_prompts'], str):
             kwargs['loc_prompts'] = [kwargs['loc_prompts'],]
-        else:
-            assert len(kwargs['loc_prompts']) == len(prompts)
+        if len(kwargs['loc_prompts']) < len(requests):
+            kwargs['loc_prompts'] = (kwargs['loc_prompts'] * math.ceil(len(requests) / len(kwargs['loc_prompts'])))[:len(requests)]
+            random.shuffle(kwargs['loc_prompts'])
+        assert len(kwargs['loc_prompts']) == len(prompts)
 
         for i, request in enumerate(requests):
             request.update(

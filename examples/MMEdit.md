@@ -7,12 +7,12 @@
 - [Overview](#overview)
     + [Pip Installation](#pip-installation)
     + [Checkpoints Preparation](#checkpoints-preparation)
-- [📕 MMEdit Datasets](#📕-mmedit-datasets)
-- [📌 Use EasyEdit](#📌-use-easyedit)
+- [📕 MMEdit Datasets](#-mmedit-datasets)
+- [📌 Use EasyEdit](#-use-easyedit)
     + [MultimodalTrainer](#multimodaltrainer)
     + [MultimodalEditor](#multimodaleditor)
-- [🎉 Acknowledgement](#🎉-acknowledgement)
-- [📖 Citation](#📖-citation)
+- [🎉 Acknowledgement](#-acknowledgement)
+- [📖 Citation](#-citation)
 
 # Overview
 <div align="center">
@@ -26,7 +26,7 @@
 | E-IC | [[Google Drive]](https://drive.google.com/drive/folders/1jBdTJxUb9wEeHnvG-RY8dv5_I4QlDpUS?usp=drive_link) | [[BaiduNetDisk]](https://pan.baidu.com/s/1g9nMv-5BJmztxYU-BWRdvg?pwd=ik5c) | dataset for editing _Image Captioning_ |
 | E-VQA | [[Google Drive]](https://drive.google.com/drive/folders/1jBdTJxUb9wEeHnvG-RY8dv5_I4QlDpUS?usp=drive_link) | [[BaiduNetDisk]](https://pan.baidu.com/s/1g9nMv-5BJmztxYU-BWRdvg?pwd=ik5c) | dataset for editing _Visual Question Answering_ |
 
-- All **images** used in **E-IC** and **E-VQA** are available for download at [Google Drive](https://drive.google.com/file/d/1fQzJBFkok5kFZT6QUuT-HCuYKk2Vb93O/view)
+- All **images** used in **E-IC** and **E-VQA** are available for download at [Google Drive](https://drive.google.com/file/d/1fQzJBFkok5kFZT6QUuT-HCuYKk2Vb93O/view) or [BaiduNetDisk](https://pan.baidu.com/s/15WJuPOvxRyF6GDZ-B6_NiA?pwd=wqlg ).
 - For **locality**, it is the same as factual editing in order to measure whether unrelated facts retain their outputs.
 - For **multimodal locality**, it assesses the impact of editing on the visual module, which is similar to regular **locality**.
 
@@ -70,7 +70,7 @@ pip install -r requirements.txt
 You should configure the `qformer_checkpoint` and `pretrained_ckpt` settings, deviating from the original repository's guidelines. Please refer to the *Multimodal* section in this [file](https://github.com/zjunlp/EasyEdit/blob/5efc6e4f7757613def2b514b60f24d7c38497095/hparams/MEND/minigpt4.yaml) for the correct settings.
 `pretrained_ckpt` can be downloaded from [here](https://drive.google.com/file/d/1RY9jV0dyqLX-o38LrumkKRh6Jtaop58R/view), and for the `qformer_checkpoint`, you can find it [here](https://storage.googleapis.com/sfr-vision-language-research/LAVIS/models/BLIP2/blip2_pretrained_flant5xxl.pth).
 
-# 📌Use EasyEdit
+# 📌 Use EasyEdit
 
 ### MultimodalTrainer
 
@@ -180,7 +180,9 @@ sentence_model = SentenceTransformer(hparams.sentence_model_name).to(f'cuda:{hpa
 encode_ike_facts_multimodal(sentence_model, train_ds, hparams)
 ```
 
-**Step2: Run and Edit!** Select specific model and dataset, then use `test_IKE_MiniGPT4_Caption()` in `multimodal_edit.py` to run.
+**Step 2: Run and Edit!** Select a specific model and dataset, then use `test_IKE_MiniGPT4_Caption()` in `multimodal_edit.py` to run the experiments.
+
++ For the Caption dataset, use the following code:
 
 ```python
 hparams = IKEMultimodalHyperParams.from_hparams('hparams/IKE/minigpt4.yaml')
@@ -191,7 +193,44 @@ metrics, edited_model, _ = editor.edit_dataset(
     train_ds=eval_ds,
     keep_original_weight=True        
 )
+
+print_result(metrics)
 ```
+
++ For the VQA dataset, you should set the `template` as follows:
+
+```python
+hparams = IKEMultimodalHyperParams.from_hparams('hparams/IKE/minigpt4.yaml')
+editor = MultimodalEditor.from_hparams(hparams)
+eval_ds = VQADataset('data/vqa_eval.json', config=hparams)
+template = "Question: {} Short answer:"
+metrics, edited_model, _ = editor.edit_dataset(
+    ds=eval_ds,
+    train_ds=eval_ds,
+    keep_original_weight=True,
+    template=template       
+)
+
+print_result(metrics)
+```
+
+> For `MEND` and `SERAC`, the **CHECKPOINT** mentioned in [MultimodalTrainer](#multimodaltrainer) Step 5 is needed.
+Then you can edit models for any dataset using `MultimodalEditor`.
+
+For example, to run experiments with `MEND` on the Caption dataset, use the following code:
+
+```python
+hparams = MENDMultimodalHparams.from_hparams('hparams/MEND/minigpt4.yaml')
+editor = MultimodalEditor.from_hparams(hparams)
+eval_ds = CaptionDataset('data/caption_eval_edit.json', config=hparams)
+metrics, edited_model, _ = editor.edit_dataset(
+    ds=eval_ds,
+    keep_original_weight=True  
+)
+
+print_result(metrics)
+```
+
 
 ## 🎉 Acknowledgement
 

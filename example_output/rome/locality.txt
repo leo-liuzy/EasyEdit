@@ -1,0 +1,4 @@
+Who was the designer of Eiffel Tower?<|end_of_text|>??
+The Eiffel Tower was
+What role does Messi play in football?<|end_of_text|><|end_of_text|><|end_of_text|>; What is Messi's role in football
+What city did Madame Curie live when he died?<|end_of_text|><|end_of_text|><|end_of_text|><|end_of_text|><|end_of_text|><|end_of_text|><|end_of_text|><|end_of_text|>

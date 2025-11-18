@@ -1,8 +1,6 @@
 <div align="center">
-
 <img src="figs/logo.png" width="180px">
 
-**An Easy-to-use Knowledge Editing Framework for Large Language Models.**
 
 ![](https://img.shields.io/badge/version-v0.0.1-blue)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
@@ -10,11 +8,11 @@
 ![](https://img.shields.io/badge/PRs-Welcome-red)
 
 ---
-
+ 
 <p align="center">
   <a href="#requirements">Installation</a> •
   <a href="#use-easyedit">QuickStart</a> •
-    <a href="https://zjunlp.gitbook.io/easyedit">Doc</a> •
+    <a href="https://ribbon-muskox-3ac.notion.site/EasyEdit1-0-213e624c1c2680318840d9abbdaa83c5">Doc</a> •
     <a href="https://arxiv.org/abs/2401.01286">Paper</a> •
     <a href="https://huggingface.co/spaces/zjunlp/EasyEdit">Demo</a> •
     <a href="https://huggingface.co/datasets/zjunlp/KnowEdit">Benchmark</a> •
@@ -25,10 +23,31 @@
 </p>
 </div>
 
+<h1 style="font-size: 32px; color: #333; text-align: left;">
+  <span style="font-size: 30px; color:rgb(180, 148, 61);">⭐</span> Key News
+</h1>
+<p align="left">
+✨ <strong><a href="https://ribbon-muskox-3ac.notion.site/EasyEdit1-0-213e624c1c2680318840d9abbdaa83c5" style="text-decoration: none; "> EasyEdit Beginner's Guide </a></strong> officially published! <br>
+ We have written a detailed beginner's guide for EasyEdit, specifically tailored for newcomers to the fields of knowledge editing and model editing. By reading this manual, you can quickly understand and start using EasyEdit.
+
+✨ <strong>EasyEdit blog published!</strong>  <br>
+We have also published a blog post titled "[Take Control of What Your LLM Knows and Does — with the EasyEdit Tool Series](https://huggingface.co/blog/xzwnlp/easyedit)", where you can learn more about how EasyEdit empowers you to control and edit your LLM’s knowledge and behavior.
+  &nbsp;
+</p>
+
+<h1 style="font-size: 32px; color: #333; text-align: left;">
+  <span style="font-size: 30px; color:rgb(180, 148, 61);">📢</span> Update
+</h1>
+<p align="left">
+🔥 <strong><a href="README_2.md" style="text-decoration: none; ">EasyEdit 2.0</a></strong> officially published! <br>
+ Unlike EasyEdit1.0, which achieves knowledge editing by updating internal parameters or introducing additional parameters, EasyEdit2 enables real-time steering of LLMs during inference. It provides a unified framework for controllability without retraining, seamlessly integrating various steering methods for ease of use and evaluation.
+  &nbsp; 👉 <strong><a href="README_2.md" style="text-decoration: none; ">[README]</a></strong> (for more details). 
+</p>
+
 ## Table of Contents
 
 - [Table of Contents](#table-of-contents)
-- [🔔News](#🔔news)
+- [🔔News](#news)
 - [Editing Demo](#editing-demo)
 - [Knowledge Editing](#knowledge-editing)
   - [Task Definition](#task-definition)
@@ -37,82 +56,94 @@
     - [Knowledge erase](#knowledge-erase)
   - [Comparisons of the different technologies](#comparisons-of-different-technologies)
   - [Evaluation](#evaluation)
-- [🌟Overview](#🌟overview)
+- [🌟Overview](#overview)
     - [Current Implementation](#current-implementation)
+    - [Quick Start on Some Works](#quick-start-on-some-works)
     - [Tutorial notebook](#tutorial-notebook)
 - [Requirements](#requirements)
-    - [🔧Pip Installation](#🔧pip-installation)
+    - [🔧Pip Installation](#pip-installation)
     - [Editing GPU memory usage](#editing-gpu-memory-usage)
-- [📌Use EasyEdit](#📌use-easyedit)
+- [📌Use EasyEdit](#use-easyedit)
   - [BaseEditor](#baseeditor)
     - [Introduction by a Simple Example](#introduction-by-a-simple-example)
   - [Evaluation](#evaluation-1)
   - [Trainer](#trainer)
-- [Use EasyEdit with KnowEdit](#Use-easyedit-with-KnowEdit)
-  - [Dataset](#Dataset)
+- [Use EasyEdit with KnowEdit](#use-easyedit-with-knowedit)
+  - [Dataset](#dataset)
   - [Usage](#usage)
 - [Editing Performance](#editing-performance)
 - [Citation](#citation)
-- [🎉Contributors](#🎉contributors)
+- [🎉Contributors](#contributors)
     - [Other Related Projects](#other-related-projects)
 
 ## 🔔News
-- **New Reports**
+- 2025-10-12, ⚡ [LightMem](https://github.com/zjunlp/LightMem) is released — a lightweight and efficient memory framework empowering LLMs and AI agents with long-term memory capabilities!
+- 2025-10-02, 👑 [SimIE](https://openreview.net/pdf?id=VdEG08ZJCH) has arrived — a general framework for lifelong model editing, which restores the strong performance of parameter-modifying methods from standard model editing in a lifelong context!
+- 2025-09-10, 🎉🎉 [EasyEdit2 Paper](https://arxiv.org/abs/2504.15133) has been accepted by the EMNLP 2025 System Demonstration Track.
+- 2025-07-24, 🚀🚀the EasyEdit has added three new unstructured long-form knowledge editing datasets [AKEW](https://arxiv.org/abs/2402.18909), [LEME](https://arxiv.org/pdf/2402.09394) and [UNKE](https://arxiv.org/abs/2405.15349). In addition, EasyEdit also incorporated two of the currently most popular unstructured editing methods [UNKE](https://arxiv.org/abs/2405.15349) and [AnyEdit](https://arxiv.org/abs/2502.05628). EasyEdit2 also supports the representation steering method [RePS](https://arxiv.org/abs/2505.20809) and provides initial support for [AxBench-style evaluation](https://arxiv.org/abs/2501.17148).
+- 2025-06-07, 👑 [UltraEdit](https://github.com/XiaojieGu/UltraEdit) has arrived — powered by a lifelong normalization strategy that continuously updates feature statistics across turns, it can edit 20K samples on a 7B model in just 5 minutes and scales stably to millions !
+- 2025-06-05, 🌟🌟the EasyEdit has added a new model editing algorithm [CORE](https://arxiv.org/abs/2505.23026), designed to strengthen context robustness by minimizing context-sensitive variance in hidden states of the model for edited knowledge. 
+- 2025-05-28, 🌟🌟the EasyEdit has added a new model editing algorithm [NAMET](https://arxiv.org/abs/2505.11876), which introduces noise during memory extraction via a one-line modification to MEMIT. Thanks to [@ybdai7](https://github.com/ybdai7) for contribution!
+- 2025-05-15, 🚀🚀We released a new blog [Reflection on Knowledge Editing: Charting the Next Steps](https://fish-sorrel-a54.notion.site/Reflection-on-Knowledge-Editing-Charting-the-Next-Steps-1e6ca8e41f3a8098bd14c85ac1db8da6) discussing the next step for knowledge editing research.
+- 2025-04-03, 🚀🚀We have upgraded **EasyEdit** and introduced **EasyEdit2**! EasyEdit2 provides an easy-to-use steering framework for editing large language models with **precision and flexibility**. This upgrade enhances the framework’s capabilities, making it more robust and adaptable for various steering methods. More details can be found in our [paper](https://arxiv.org/abs/2504.15133), in the [README](README_2.md) and on our [website](https://zjunlp.github.io/project/EasyEdit2/).
 
-    |     *Report*        |    Topic    | PPT Resource |
-    | :-----------------: | :---------: | :------------: |
-    | **COLING2024 tutorial**| Knowledge Editing for Large Language Models| [Google Drive](https://drive.google.com/file/d/1vFzRYjnzkuZaNdjdIxQwWbEybCY7YqY9/view?usp=sharing)   |
-    | VALSE2024 tutorial| Knowledge Mechanism and Editing for Large Language Models| [Google Drive](https://drive.google.com/file/d/19T-InKopH-VHKAtphy9M6H366dXnenQX/view?usp=sharing)   |
-    | AAAI2024 tutorial | Knowledge Editing for Large Language Models    | [Google Drive](https://drive.google.com/file/d/1fkTbVeRJSWmU7fBDeNf1OhHEkLSofQde/view?usp=sharing)   |
 
-- 2024-07-29, The EasyEdit has added a new model editing algorithm [EMMET](https://arxiv.org/abs/2403.14236), which generalizes ROME to the batch setting. This essentially allows making batched edits using the ROME loss function.
+<details>
+<summary><b>Previous News</b></summary>
 
-- 2024-07-23, We release a new paper: "[Knowledge Mechanisms in Large Language Models: A Survey and Perspective](https://arxiv.org/abs/2407.15017)", which reviews how knowledge is acquired, utilized, and evolves in large language models. This survey may provide the fundamental mechanisms for precisely and efficiently manipulating (editing) knowledge in LLMs.
+- 2025-03-04, 🌟🌟In addition to the original token-level teacher-forcing paradigm for evaluation, EasyEdit has integrated a new evaluation method, following the paper titled "[The Mirage of Model Editing: Revisiting Evaluation in the Wild](https://arxiv.org/abs/2502.11177)". You can use this [script](https://github.com/zjunlp/EasyEdit/blob/main/examples/run_LLM_evaluation.py) to quickly launch this evaluation approach, which better aligns with real-world requirements. Special thanks to [@WanliYoung](https://github.com/WanliYoung) for contribution!
+- 2025-01-03, We have updated the evaluation method in paper "[CKnowEdit: A New Chinese Knowledge Editing Dataset for Linguistics, Facts, and Logic Error Correction in LLMs](https://arxiv.org/abs/2409.05806)", adopting an LLM-as-a-judge approach that is more aligned with real-world scenarios and practical applications. Both the experimental results and the running scripts have been updated accordingly in [readme](https://github.com/zjunlp/EasyEdit/blob/main/examples/CKnowEdit.md).
+- 2024-11-19, we update the Table 4 results in the paper "[A Comprehensive Study of Knowledge Editing for Large Language Models](https://arxiv.org/abs/2401.01286)" after optimizing certain methods (related to AdaLoRA) and fixing computational bugs (related to ROME and MEMIT) in the EasyEdit (More details in https://github.com/zjunlp/EasyEdit/issues/427). These improvements have led to better results than before. We will continue updating this paper and welcome everyone to discuss and exchange ideas.
+- 2024-11-11, 🎉🎉the paper on model editing for LLMs4Code, "[Model Editing for LLMs4Code: How Far are We?](https://arxiv.org/abs/2411.06638)", has been accepted by ICSE 2025! This work proposes a benchmark for LLMs4Code editing, [CLMEEval](https://github.com/xpq-tech/code-llmedit), which is built upon EasyEdit!
+- 2024-11-09, we fixed a bug regarding the [KnowEdit](https://huggingface.co/datasets/zjunlp/KnowEdit) results in the https://github.com/zjunlp/EasyEdit/issues/390. Thanks for the help of [@StarLooo](https://github.com/StarLooo) to help us with it.
+
+- 2024-10-24, EasyEdit has added two new knowledge editing methods, [AlphaEdit](https://github.com/zjunlp/EasyEdit/blob/main/easyeditor/models/alphaedit/README.md). In addition, we have fixed several bugs.
+- 2024-10-23, the EasyEdit integrates constrained decoding methods from steering editing to mitigate hallucination in LLM and MLLM, with detailed information available in [DoLa](https://github.com/zjunlp/EasyEdit/tree/main/easyeditor/models/dola) and [DeCo](https://github.com/zjunlp/EasyEdit/tree/main/easyeditor/models/deco).
+- 2024-09-26, 🎉🎉 our paper "[WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models](https://arxiv.org/abs/2405.14768)" has been accepted by **NeurIPS 2024**.
+- 2024-09-20, 🎉🎉 our papers: "[Knowledge Mechanisms in Large Language Models: A Survey and Perspective](https://arxiv.org/abs/2407.15017)" and "[Editing Conceptual Knowledge for Large Language Models](https://arxiv.org/abs/2403.06259)" have been accepted by **EMNLP 2024 Findings**.
+  
+- 2024-07-29, the EasyEdit has added a new model editing algorithm [EMMET](https://arxiv.org/abs/2403.14236), which generalizes ROME to the batch setting. This essentially allows making batched edits using the ROME loss function.
+
+- 2024-07-23, we release a new paper: "[Knowledge Mechanisms in Large Language Models: A Survey and Perspective](https://arxiv.org/abs/2407.15017)", which reviews how knowledge is acquired, utilized, and evolves in large language models. This survey may provide the fundamental mechanisms for precisely and efficiently manipulating (editing) knowledge in LLMs.
 
 - 2024-06-04, 🎉🎉 [EasyEdit Paper](https://arxiv.org/abs/2308.07269) has been accepted by the **ACL 2024** System Demonstration Track.
 
-- 2024-06-03, We released a paper titled **["WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models"](https://arxiv.org/abs/2405.14768)**, along with introducing **a new editing task: [Continuous Knowledge Editing](#continuous-knowledge-editing)** and correspondding **lifelong editing method** called [WISE](https://github.com/zjunlp/EasyEdit/blob/main/examples/WISE.md).
+- 2024-06-03, we released a paper titled **["WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models"](https://arxiv.org/abs/2405.14768)**, along with introducing **a new editing task: [Continuous Knowledge Editing](#continuous-knowledge-editing)** and correspondding **lifelong editing method** called [WISE](https://github.com/zjunlp/EasyEdit/blob/main/examples/WISE.md).
 
 - 2024-04-24, EasyEdit announced support for the **ROME method for [Llama3-8B](https://huggingface.co/meta-llama/Meta-Llama-3-8B)**. Users are advised to update their transformers package to version 4.40.0.
 
 - 2024-03-29, EasyEdit introduced **rollback support for GRACE**. For a detailed introduction, refer to the [EasyEdit documentation](#use-easyedit). Future updates will gradually include rollback support for other methods.
 
-- 2024-03-22, A new paper titled **"[Detoxifying Large Language Models via Knowledge Editing](https://arxiv.org/abs/2403.14472)"** was released, along with a new dataset named [SafeEdit](https://huggingface.co/datasets/zjunlp/SafeEdit) and a new **detoxification method** called [DINM](https://github.com/zjunlp/EasyEdit/blob/main/examples/SafeEdit.md).
+- 2024-03-22, a new paper titled **"[Detoxifying Large Language Models via Knowledge Editing](https://arxiv.org/abs/2403.14472)"** was released, along with a new dataset named [SafeEdit](https://huggingface.co/datasets/zjunlp/SafeEdit) and a new **detoxification method** called [DINM](https://github.com/zjunlp/EasyEdit/blob/main/examples/SafeEdit.md).
 
-- 2024-03-12, Another paper titled **"[Editing Conceptual Knowledge for Large Language Models](https://arxiv.org/abs/2403.06259)"** was released, introducing a new dataset named [ConceptEdit](https://huggingface.co/datasets/zjunlp/ConceptEdit).
+- 2024-03-12, another paper titled **"[Editing Conceptual Knowledge for Large Language Models](https://arxiv.org/abs/2403.06259)"** was released, introducing a new dataset named [ConceptEdit](https://huggingface.co/datasets/zjunlp/ConceptEdit).
 
 - 2024-03-01, EasyEdit added support for a new method called **FT-M**. This method involves training a specific MLP layer **using cross-entropy loss on the target answer and masking the original text**. It outperforms the **FT-L** implementation in [ROME](https://github.com/kmeng01/rome). The author of issue https://github.com/zjunlp/EasyEdit/issues/173  is thanked for their advice.
 
 - 2024-02-27, EasyEdit added support for a new method called [InstructEdit](https://github.com/zjunlp/EasyEdit/blob/main/examples/InstructEdit.md), with technical details provided in the paper **"[InstructEdit: Instruction-based Knowledge Editing for Large Language Models](https://arxiv.org/abs/2402.16123)"**.
 <!-- - **2024-02-20 The AAAI2024 tutorial "*Knowledge Editing for Large Language Models*" has been canceled since speakers cannot present in person, we make this ppt[[Github](https://github.com/zjunlp/KnowledgeEditingPapers/blob/main/AAAI2024%40Tutorial_Knowledge%20Editing%20for%20LLMs.pdf)] [[Google Drive](https://drive.google.com/file/d/1fkTbVeRJSWmU7fBDeNf1OhHEkLSofQde/view?usp=sharing)] [[Baidu Pan](https://pan.baidu.com/s/1oJYgaMnxWIBE4kIcJuMSKg?pwd=p9j5)] available to the community**. -->
-
-<details>
-<summary><b>Previous News</b></summary>
   
-- **2024-02-09 The EasyEdit has added the support for the Dynamic LoRA model editing method [MELO'AAAI24](https://arxiv.org/abs/2312.11795).**
-- **2024-02-06 We release a new paper: "[EasyInstruct: An Easy-to-use Instruction Processing Framework for Large Language Models](https://arxiv.org/abs/2402.03049)" with an HF demo [EasyInstruct](https://huggingface.co/spaces/zjunlp/EasyInstruct).**
-- **2024-02-06 We release a preliminary tool [EasyDetect](https://github.com/OpenKG-ORG/EasyDetect) for LLM hallucination detection，with a [demo](http://easydetect.openkg.cn/)**.
-- **2024-01-24 The EasyEdit has added the support for editing [Mistral-7B](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1) (manually update transformers==4.34.0), we have also fixed some bugs in evaluating MEND (slightly influence the performance).**
-- **2024-01-16 The EasyEdit has added the support for the precise model editing method [PMET'AAAI24](https://arxiv.org/abs/2308.08742).**
-- **2024-01-03  We release a new paper:"[A Comprehensive Study of Knowledge Editing for Large Language Models](https://arxiv.org/abs/2401.01286)" with a new benchmark [KnowEdit](https://huggingface.co/datasets/zjunlp/KnowEdit)! KnowEdit is constructed by re-organizing and cleaning exsiting datasests including WikiBio, ZsRE, WikiData Counterfact, WikiData Recent, convsent, Sanitation with new train/val/test spliting. Special thanks to the builders and maintainers of the those datasets.We are looking forward to any comments or discussions on this topic :)**
-- **2023-12-06 The EasyEdit has added the support for the lifelong model editing method [GRACE'NeurIPS24](https://arxiv.org/abs/2211.11031).**
-- **2023-11-18 Our tutorial "Knowledge Editing for Large Language Models" has been accepted by COLING 2024.**
-- **2023-10-25 Our tutorial "Knowledge Editing for Large Language Models" has been accepted by AAAI 2024.**
-- **2023-10-24 The EasyEdit has added the support for efficient editing of [Baichuan2](https://github.com/baichuan-inc/Baichuan2), [ChatGLM2](https://github.com/THUDM/ChatGLM2-6B), [InternLM](https://github.com/InternLM/InternLM), [Qwen](https://github.com/QwenLM/Qwen) and fixed several bugs for a better user experience.**
-- **2023-10-14 We release the [MultimodalEditor](#multimodaleditor) based on the paper "[Can We Edit Multimodal Large Language Models?](https://arxiv.org/abs/2310.08475)".**
-- **2023-10-13 We release the paper "[Can We Edit Multimodal Large Language Models?](https://arxiv.org/abs/2310.08475)" accepted by EMNLP 2023.**
-- **2023-10-08 Our paper "[Editing Large Language Models: Problems, Methods, and Opportunities](https://arxiv.org/abs/2305.13172)" has been accepted by EMNLP 2023.**
-- **2023-10-07 The EasyEdit has added the support for editing models with multiple GPUs, using huggingface [`Accelerate`](https://github.com/zjunlp/EasyEdit/blob/main/hparams/ROME/llama-7b.yaml#L24).**
-- **2023-9-21 The EasyEdit has added the support for Parameter-Efficient Fine-Tuning through AdaLoRA to inject knowledge into the LLM.**
-- **2023-8-31 The EasyEdit has added the support for official fine-tuning API for gpt-3.5-turbo to customize ChatGPT for your editing cases.**
-- **2023-8-15 We release the paper "[EasyEdit: An Easy-to-use Knowledge Editing Framework for Large Language Models](https://arxiv.org/abs/2308.07269)."**
-- **2023-7-12 We release version 0.0.1, supporting several knowledge editing techniques for LLMs. EasyEdit helps to better align LLMs with changing needs and values of users.**
-- **2023-5-22 We release the paper "[Editing Large Language Models: Problems, Methods, and Opportunities](https://arxiv.org/abs/2305.13172)" and provide a paper list at [PaperList](https://github.com/zjunlp/KnowledgeEditingPapers).**
-- **2023-3-25 The EasyEdit project has been launched and is under development.**
+- 2024-02-09, the EasyEdit has added the support for the Dynamic LoRA model editing method [MELO'AAAI24](https://arxiv.org/abs/2312.11795).
+- 2024-02-06, we release a new paper: "[EasyInstruct: An Easy-to-use Instruction Processing Framework for Large Language Models](https://arxiv.org/abs/2402.03049)" with an HF demo [EasyInstruct](https://huggingface.co/spaces/zjunlp/EasyInstruct).
+- 2024-02-06, we release a preliminary tool [EasyDetect](https://github.com/OpenKG-ORG/EasyDetect) for LLM hallucination detection，with a [demo](http://easydetect.openkg.cn/).
+- 2024-01-24, the EasyEdit has added the support for editing [Mistral-7B](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.1) (manually update transformers==4.34.0), we have also fixed some bugs in evaluating MEND (slightly influence the performance).
+- 2024-01-16, the EasyEdit has added the support for the precise model editing method [PMET'AAAI24](https://arxiv.org/abs/2308.08742).
+- 2024-01-03, we release a new paper:"[A Comprehensive Study of Knowledge Editing for Large Language Models](https://arxiv.org/abs/2401.01286)" with a new benchmark [KnowEdit](https://huggingface.co/datasets/zjunlp/KnowEdit)! KnowEdit is constructed by re-organizing and cleaning existing datasests including WikiBio, ZsRE, WikiData Counterfact, WikiData Recent, convsent, Sanitation with new train/val/test spliting. Special thanks to the builders and maintainers of the those datasets.We are looking forward to any comments or discussions on this topic :)
+- 2023-12-06, the EasyEdit has added the support for the lifelong model editing method [GRACE'NeurIPS24](https://arxiv.org/abs/2211.11031).
+- 2023-11-18, our tutorial "Knowledge Editing for Large Language Models" has been accepted by COLING 2024.
+- 2023-10-25, our tutorial "Knowledge Editing for Large Language Models" has been accepted by AAAI 2024.
+- 2023-10-24, the EasyEdit has added the support for efficient editing of [Baichuan2](https://github.com/baichuan-inc/Baichuan2), [ChatGLM2](https://github.com/THUDM/ChatGLM2-6B), [InternLM](https://github.com/InternLM/InternLM), [QWen](https://github.com/QwenLM/Qwen) and fixed several bugs for a better user experience.
+- 2023-10-14, we release the [MultimodalEditor](https://github.com/zjunlp/EasyEdit/blob/main/examples/MMEdit.md) based on the paper "[Can We Edit Multimodal Large Language Models?](https://arxiv.org/abs/2310.08475)".
+- 2023-10-13, we release the paper "[Can We Edit Multimodal Large Language Models?](https://arxiv.org/abs/2310.08475)" accepted by EMNLP 2023.
+- 2023-10-08, our paper "[Editing Large Language Models: Problems, Methods, and Opportunities](https://arxiv.org/abs/2305.13172)" has been accepted by EMNLP 2023.
+- 2023-10-07, the EasyEdit has added the support for editing models with multiple GPUs, using huggingface [`Accelerate`](https://github.com/zjunlp/EasyEdit/blob/main/hparams/ROME/llama-7b.yaml#L24).
+- 2023-9-21, the EasyEdit has added the support for Parameter-Efficient Fine-Tuning through AdaLoRA to inject knowledge into the LLM.
+- 2023-8-31, the EasyEdit has added the support for official fine-tuning API for gpt-3.5-turbo to customize ChatGPT for your editing cases.
+- 2023-8-15, we release the paper "[EasyEdit: An Easy-to-use Knowledge Editing Framework for Large Language Models](https://arxiv.org/abs/2308.07269)."
+- 2023-7-12, we release version 0.0.1, supporting several knowledge editing techniques for LLMs. EasyEdit helps to better align LLMs with changing needs and values of users.
+- 2023-5-22, we release the paper "[Editing Large Language Models: Problems, Methods, and Opportunities](https://arxiv.org/abs/2305.13172)" and provide a paper list at [PaperList](https://github.com/zjunlp/KnowledgeEditingPapers).
+- 2023-3-25, the EasyEdit project has been launched and is under development.
 
-
-
-This repository is a subproject of [KnowLM](https://github.com/zjunlp/KnowLM).
 </details>
 
 <!-- **EasyEdit** is now publicly open-sourced, with a [demo video](https://www.youtube.com/watch?v=NaQRvSYuQMo) and long-term maintenance. -->
@@ -121,14 +152,21 @@ This repository is a subproject of [KnowLM](https://github.com/zjunlp/KnowLM).
 
 > A Comprehensive Study of Knowledge Editing for Large Language Models [[paper](https://arxiv.org/abs/2401.01286)][[benchmark](https://huggingface.co/datasets/zjunlp/KnowEdit)][[code](https://github.com/zjunlp/EasyEdit)] 
 
-> AAAI 2024 Tutorial [[Google Drive]()] [[Baidu Pan]()]
+> IJCAI 2024 Tutorial [Google Drive](https://drive.google.com/file/d/1sg3Dy3gQo2bwOoLwWMFh57NfHROf3Ahg/view?usp=sharing)
+
+> COLING 2024 Tutorial [Google Drive](https://drive.google.com/file/d/1vFzRYjnzkuZaNdjdIxQwWbEybCY7YqY9/view?usp=sharing)  
+
+> AAAI 2024 Tutorial [Google Drive](https://drive.google.com/file/d/1fkTbVeRJSWmU7fBDeNf1OhHEkLSofQde/view?usp=sharing) 
 
 > AACL 2023 Tutorial [[Google Drive](https://drive.google.com/file/d/1EW-cusC_llCM0wEshkIdYuYrvfBPCDRz/view?usp=sharing)] [[Baidu Pan](https://pan.baidu.com/s/1NupastGJUzcUIAjI64J1tw?pwd=i5an)]
 
 
 ## Editing Demo
 
-There is a demonstration of editing. The GIF file is created by [Terminalizer](https://github.com/faressoft/terminalizer).
+There is a demonstration of editing. The GIF file is created by [Terminalizer](https://github.com/faressoft/terminalizer). <br>
+
+We provide a handy [Jupyter Notebook](https://github.com/zjunlp/EasyEdit/blob/main/tutorial-notebooks/EasyEdit_Example_US_President.ipynb)! It allows you to edit a LLM's knowledge of the US president, switching from Biden to Trump and even back to Biden. This includes methods like [WISE](https://arxiv.org/abs/2405.14768), [AlphaEdit](https://arxiv.org/abs/2410.02355), AdaLoRA, and Prompt-based editing.
+
 
 <img src="figs/demo_usage_new.gif" width="550" height="470" align=center>
 
@@ -269,39 +307,64 @@ EasyEdit is a Python package for edit Large Language Models (LLM) like `GPT-J`, 
   > Note 2: Similarly, the [MALMEN](https://github.com/ChenmienTan/malmen) method is only partially supported due to the same reasons and will continue to be improved.
 #### Current Implementation
 
-You can choose different editing methods according to your specific needs.
-| **Method** | T5 | GPT-2 | GPT-J | GPT-NEO | LlaMA | Baichuan | ChatGLM | InternLM | Qwen | Mistral
-| :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: |
-| FT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| AdaLoRA |  |  |  |  | ✅ |  |  | | | |
-| SERAC | ✅ | ✅ | ✅ | | ✅ |  | |  | | |
-| IKE | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |✅  | ✅ | ✅ | ✅ |
-| MEND | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| KN   | ✅ | ✅ | ✅ |    | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| ROME | | ✅ | ✅ | ✅ | ✅ | ✅ |✅ | ✅ | ✅ | ✅ |
-| r-ROME | | ✅ | ✅ | ✅ | ✅ | ✅ |✅ | ✅ | ✅ | ✅ |
-| MEMIT | | ✅ | ✅ | ✅ | ✅ | ✅ | ✅| ✅ | ✅ | ✅ |
-| EMMET | | ✅ | ✅ |    | ✅ |    |   |    |    |    |
-| GRACE | | ✅| ✅ |  |  ✅|  |  |  | | |
-| MELO | |✅ |  |  |  |  |  |  | | |
-| PMET | | | ✅ |  |  ✅|  |  |  | | |
-| InstructEdit | | ✅ |  |  |  ✅|  |  |  | | |
-| DINM| |✅ |  |  |✅  |  |  |  | | ✅|
+You can choose different editing methods according to your specific needs. GPT series includes GPT-2, GPT-J and GPT-NEO.
+| **Method** | T5 | GPT series | LlaMA | Baichuan | ChatGLM | InternLM | Qwen | Mistral
+| :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: |
+| FT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| AdaLoRA |  |  | ✅ |  | ✅ | | | |
+| SERAC | ✅ | ✅ | ✅ |  | |  | | |
+| IKE | ✅ | ✅ | ✅ | ✅ |✅  | ✅ | ✅ | ✅ |
+| MEND | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| KN  | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| ROME | | ✅ | ✅ | ✅ |✅ | ✅ | ✅ | ✅ |
+| r-ROME | | ✅ | ✅ | ✅ |✅ | ✅ | ✅ | ✅ |
+| MEMIT | | ✅ | ✅ | ✅ | ✅| ✅ | ✅ | ✅ | |
+| EMMET | | ✅ | ✅ |    |   |    |    |    | |
+| GRACE| | ✅ |  ✅|  |  |  | | |
+| MELO | |✅ |  |  |  |  | | |
+| PMET | |✅ |  ✅|  |  |  | | |
+| [InstructEdit](https://github.com/zjunlp/EasyEdit/blob/main/examples/InstructEdit.md) | | ✅   |  ✅|  |  |  | | |
+| [DINM](https://github.com/zjunlp/EasyEdit/blob/main/examples/SafeEdit.md)| |✅ |✅  |  |  |  | | ✅|
+| [WISE](https://github.com/zjunlp/EasyEdit/blob/main/examples/WISE.md) | |✅ |✅  | ✅ |  |  |✅ | |
+| Defer | | ✅ |✅  |  |  |  | | ✅ |
+| [AlphaEdit](https://github.com/zjunlp/EasyEdit/blob/main/easyeditor/models/alphaedit/README.md) | |✅ |✅  |  |  |  | | |
+| [UltraEdit](https://github.com/guangxuc42/update-UltraEdit/blob/main/examples/UltraEdit.md) | |✅ |✅  |  |  |  |✅ | ✅ |
 
-<!-- |     KE       |  ✅  |  ✅  |  ✅  |  |  | -->
+> ❗️❗️ If you intend to use Mistral, please update the `transformers` library to version 4.34.0 manually. You can use the following code: `pip install transformers==4.34.0`.
 
+We also support some knowledge editing methods for LMMs (Large Multimodal Models). Please refer to [MultimodalEdit.md](https://github.com/zjunlp/EasyEdit/blob/main/examples/MultimodalEdit.md) for more details.
+| **Method** | MiniGPT-4 | BLIP-2 | LLaVA-OneVision | Qwen2-VL |
+| :-------: | :-------: | :-------: | :-------: | :-------: |
+| MEND | ✅ | ✅ |  |  |
+| SERAC | ✅ | ✅ |  |  |
+| IKE |  |  | ✅ | ✅ |
+| LoRA |  |  | ✅ | ✅ |
+| GRACE |  |  | ✅ | ✅ |
+| WISE |  |  | ✅ | ✅ |
 
 
 <!-- | **Method** | Model Name | Description |
 | :--------: | :--------: | :--------: | 
 | [FT-Api](https://openai.com/blog/gpt-3-5-turbo-fine-tuning-and-api-updates) | [gpt-3.5-turbo(ChatGPT)](https://github.com/zjunlp/EasyEdit/blob/main/hparams/FT-Api/gpt-3.5-turbo.yaml) | official fine-tuing Api for gpt-3.5-turbo | -->
 
-> ❗️❗️ If you intend to use Mistral, please update the `transformers` library to version 4.34.0 manually. You can use the following code: `pip install transformers==4.34.0`.
+
+
+#### Quick Start on Some Works
+
+| **Work** | Description |    Path   |
+| :--------: | :---------: | :-------: |
+|InstructEdit|InstructEdit: Instruction-based Knowledge Editing for Large Language Models| [Quick Start](https://github.com/zjunlp/EasyEdit/blob/main/examples/InstructEdit.md)|
+|DINM|Detoxifying Large Language Models via Knowledge Editing|[Quick Start](https://github.com/zjunlp/EasyEdit/blob/main/examples/SafeEdit.md)|
+|WISE|WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models|[Quick Start](https://github.com/zjunlp/EasyEdit/blob/main/examples/WISE.md)|
+|ConceptEdit|Editing Conceptual Knowledge for Large Language Models|[Quick Start](https://github.com/zjunlp/EasyEdit/blob/main/examples/ConceptEdit.md)|
+|MMEdit|Can We Edit Multimodal Large Language Models?|[Quick Start](https://github.com/zjunlp/EasyEdit/blob/main/examples/MMEdit.md)|
+|PersonalityEdit|Editing Personality For Large Language Models|[Quick Start](https://github.com/zjunlp/EasyEdit/blob/main/examples/PersonalityEdit.md)|
+|PROMPT|PROMPT-based knowledge editing methods|[Quick Start](https://github.com/zjunlp/EasyEdit/blob/main/examples/PROMPT.md)|
 
 ### Dataset
 
 **Benchmark: KnowEdit** [[Hugging Face]](https://huggingface.co/datasets/zjunlp/KnowEdit)[[WiseModel]](https://wisemodel.cn/datasets/zjunlp/KnowEdit)[[ModelScope]](https://www.modelscope.cn/datasets/zjunlp/KnowEdit)
-> ❗️❗️ To be noted, **KnowEdit** is constructed by **re-organizing and extending** exsiting datasests including **WikiBio**, **ZsRE**, **WikiData<sub>Counterfact</sub>**,  **WikiData<sub>Recent</sub>**, **convsent**, **Sanitation** to make a comprehensive evaluation for knowledge editing. Special thanks to the builders and maintainers of the those datasets.
+> ❗️❗️ To be noted, **KnowEdit** is constructed by **re-organizing and extending** existing datasests including **WikiBio**, **ZsRE**, **WikiData<sub>Counterfact</sub>**,  **WikiData<sub>Recent</sub>**, **convsent**, **Sanitation** to make a comprehensive evaluation for knowledge editing. Special thanks to the builders and maintainers of the those datasets.
 
 > Please note that Counterfact and WikiData<sub>Counterfact</sub> are not the same dataset.
 
@@ -391,6 +454,49 @@ knowedit
     └── recent_train.json
 ```
 
+</details>
+
+---
+#### Datasets for Chinese Knowledge: CKnowEdit
+
+| **dataset** | HuggingFace| WiseModel | ModelScope | Description |
+| :--------: | :-----------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------: | :--------------------------------------------------------------------------------: |:--------------------------------------------------------------------------------: |
+| CKnowEdit | [[HuggingFace]](https://huggingface.co/datasets/zjunlp/CKnowEdit) | [[WiseModel]](https://wisemodel.cn/datasets/zjunlp/CKnowEdit) | [[ModelScope]](https://modelscope.cn/datasets/ZJUNLP/CKnowEdit) | dataset for editing Chinese Knowledge |
+
+- Here, you can follow [CKnowEdit.md](https://github.com/zjunlp/EasyEdit/blob/main/examples/CKnowEdit.md) to find more details about **CKnowEdit** and run Chinese knowledge editing experiments.
+
+<details><summary> <b> dataset description </b> </summary>
+
+**CKnowEdit** is a high-quality Chinese-language dataset for knowledge editing which is highly characterized by the Chinese language, with all data sourced from Chinese knowledge bases. It is meticulously designed to more deeply discern the nuances and challenges inherent in the comprehension of the Chinese language by current LLMs, providing a robust resource for refining Chinese-specific knowledge within LLMs.
+
+The field descriptions for the data in **CKnowEdit** are as follows:
+
+```python
+"prompt": query inputed to the model (str)
+"target_old": the incorrect response previously generated by the model (str)
+"target_new": the accurate answer of the prompt (str)
+"portability_prompt": new prompts related to the target knowledge (list or None)
+"portability_answer": accurate answers corresponding to the portability_prompt (list or None)
+"locality_prompt": new prompts unrelated to the target knowledge (list or None)
+"locality_answer": accurate answers corresponding to the locality_prompt (list or None)
+"rephrase": alternative ways to phrase the original prompt (list)
+```
+</details>
+
+<details><summary> <b> dataset structure </b> </summary>
+
+```text
+CknowEdit
+├── Chinese Literary Knowledge
+│   ├── Ancient Poetry
+│   ├── Proverbs
+│   └── Idioms
+├── Chinese Linguistic Knowledge
+│   ├── Phonetic Notation
+│   └── Classical Chinese
+├── Chinese Geographical Knowledge
+└── Ruozhiba
+```
 </details>
 
 ---
@@ -489,11 +595,12 @@ data
 | :--------: | :-----------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------: | :--------------------------------------------------------------------------------: |
 | E-IC | [[Google Drive]](https://drive.google.com/drive/folders/1jBdTJxUb9wEeHnvG-RY8dv5_I4QlDpUS?usp=drive_link) | [[BaiduNetDisk]](https://pan.baidu.com/s/1g9nMv-5BJmztxYU-BWRdvg?pwd=ik5c) | dataset for editing _Image Captioning_ |
 | E-VQA | [[Google Drive]](https://drive.google.com/drive/folders/1jBdTJxUb9wEeHnvG-RY8dv5_I4QlDpUS?usp=drive_link) | [[BaiduNetDisk]](https://pan.baidu.com/s/1g9nMv-5BJmztxYU-BWRdvg?pwd=ik5c) | dataset for editing _Visual Question Answering_ |
+| ComprehendEdit | [[Google Drive]](https://drive.google.com/file/d/1zG4NrQDWdd5TvzfGIkFC2FQ66Me42aZZ/view?usp=sharing) | [[BaiduNetDisk]](https://pan.baidu.com/s/1rbYqiD4WYKDKy723lGJw1A?pwd=r6fi) | dataset for editing _Visual Question Answering_ |
 
 - All **images** used in **E-IC** and **E-VQA** are available for download at [Google Drive](https://drive.google.com/file/d/1fQzJBFkok5kFZT6QUuT-HCuYKk2Vb93O/view)
 - For **locality**, it is the same as factual editing in order to measure whether unrelated facts retain their outputs.
 - For **multimodal locality**, it assesses the impact of editing on the visual module, which is similar to regular **locality**.
-
+- The details of the impact of editing on other in-domain samples are in [ComprehendEdit](https://github.com/yaohui120/ComprehendEdit/tree/main).
 <details><summary> <b> dataset description </b> </summary>
 
 ```text
@@ -549,6 +656,17 @@ data
 |  _MEMIT_   |    Locate-Then-Edit Neurons    |       [[Colab-gpt2]](https://colab.research.google.com/drive/1P1lVklP8bTyh8uxxSuHnHwB91i-1LW6Z)       | [[Colab-llama]](https://colab.research.google.com/drive/19fKCKtVBU2fqj6eTvDokGoTrxvXkEPPq) |
 
 
+---
+#### Datasets for Real-World Lifelong Knowledge Editing: WikiBigEdit
+
+| **dataset** | HuggingFace Dataset | Description |
+| :--------: | :-----------------------------------------------------------------------------: | :--------------------------------------------------------------------------------: |
+| WikiBigEdit |[[HuggingFace Dataset]](https://huggingface.co/datasets/lukasthede/WikiBigEdit) | 500k knowledge edits from Wikidata |
+
+- Here, you can follow [run_WikiBigEdit.py](https://github.com/zjunlp/EasyEdit/blob/main/examples/run_WikiBigEdit.py) to run **WikiBigEdit** edits using EasyEdit.
+  
+- If you want to learn more about **WikiBigEdit**, please refer to the following paper: 
+[Understanding the Limits of Lifelong Knowledge Editing in LLMs](https://arxiv.org/abs/2503.05683)
 
 ## Requirements
 
@@ -579,6 +697,7 @@ Our results are all based on the default configuration
 |  MEMIT  |    33GB    |   31GB   |   31GB   |  11GB  |
 | AdaLoRA |    29GB    |   24GB   |   25GB   |  8GB   |
 |  GRACE  |    27GB    |          |   23GB   |  6GB   |
+|  WISE  |    34GB    |          |   27GB   |  7GB   |
 <!-- editing multimodal -->
 ## 📌Use EasyEdit
 
@@ -883,36 +1002,37 @@ We present editing results of the four metrics on [LlaMA-2-7B](https://huggingfa
 
 We also present editing results of KnowEdit on [LlaMA-2-7B](https://huggingface.co/meta-llama/Llama-2-7b-hf) using EasyEdit. 
 
-| DataSet                  | Metric        | SERAC  | ICE    | AdaLoRA | MEND   | ROME   | MEMIT  | FT-L   | FT     |
+| DataSet                  | Metric        | SERAC  | ICE    | AdaLoRA | MEND   | ROME   | MEMIT  | FT-L   | FT-M   |
 |--------------------------|---------------|--------|--------|---------|--------|--------|--------|--------|--------|
 | **WikiData_recent**      |               |        |        |         |        |        |        |        |        |
-|                          | Edit Succ.  | 98.68  | 60.74  | 65.61   | 76.88  | 85.08  | 85.32  | 71.18  | 31.24  |
-|                          | Portability | 63.52  | 36.93  | 47.22   | 50.11  | 37.45  | 37.94  | 48.71  | 15.91  |
-|                          | Locality     | 100.00 | 33.34  | 55.78   | 92.87  | 66.2   | 64.78  | 63.7   | 3.65   |
-|                          | Fluency     | 553.19 | 531.01 | 537.51  | 586.34 | 574.28 | 566.66 | 549.35 | 428.67 |
+|                          | Edit Succ.  | 98.68  | 60.74  | 100.00  | 95.75  | 97.18  | 97.05  | 55.75  | 100.00 |
+|                          | Portability | 63.52  | 36.93  | 64.69   | 55.88  | 55.25  | 56.37  | 40.86  | 65.44  |
+|                          | Locality     | 100.00 | 33.34  | 56.42   | 94.76  | 54.77  | 52.15  | 43.70  | 64.33  |
+|                          | Fluency     | 553.19 | 531.01 | 579.57  | 557.11 | 579.66 | 573.89 | 529.24 | 574.32 |
 | **ZsRE**                 |               |        |        |         |        |        |        |        |        |
-|                          | Edit Succ.  | 99.67  | 66.01  | 69.86   | 96.74  | 96.57  | 83.07  | 54.65  | 36.88  |
-|                          | Portability | 56.48  | 63.94  | 52.95   | 60.41  | 52.20  | 51.43  | 45.02  | 8.72   |
-|                          | Locality   | 30.23  | 23.14  | 72.21   | 92.79  | 27.14  | 25.46  | 71.12  | 0.31   |
-|                          | Fluency     | 410.89 | 541.14 | 532.82  | 524.33 | 570.47 | 559.72 | 474.18 | 471.29 |
+|                          | Edit Succ.  | 99.67  | 66.01  | 100.00  | 96.74  | 96.77  | 95.37  | 53.93  | 99.98  |
+|                          | Portability | 56.48  | 63.94  | 58.03   | 60.41  | 52.63  | 52.67  | 45.64  | 60.31  |
+|                          | Locality   | 30.23  | 23.14  | 75.76   | 92.79  | 53.67  | 48.32  | 73.42  | 89.78  |
+|                          | Fluency     | 410.89 | 541.14 | 563.56  | 524.33 | 573.75 | 563.31 | 493.01 | 552.26 |
 | **WikiBio**              |               |        |        |         |        |        |        |        |        |
-|                          | Edit Succ.  | 99.69  | 95.53  | 97.02   | 93.66  | 95.05  | 94.29  | 66.27  | 95.64  |
-|                          | Locality    | 69.79  | 47.90  | 57.87   | 69.51  | 46.96  | 51.56  | 60.14  | 13.38  |
-|                          | Fluency    | 606.95 | 632.92 | 615.86  | 609.39 | 617.25 | 616.65 | 604.00 | 589.22 |
+|                          | Edit Succ.  | 99.69  | 95.53  | 100.00  | 93.66  | 96.08  | 94.40  | 66.33  | 100.00 |
+|                          | Locality    | 69.79  | 47.90  | 81.28   | 69.51  | 62.74  | 61.51  | 79.86  | 93.38  |
+|                          | Fluency    | 606.95 | 632.92 | 618.45  | 609.39 | 617.69 | 616.65 | 606.95 | 612.69 |
 | **WikiData_counterfact** |               |        |        |         |        |        |        |        |        |
-|                          | Edit Succ.  | 99.99  | 69.83  | 72.14   | 78.82  | 83.21  | 83.41  | 51.12  | 26.78  |
-|                          | Portability | 76.07  | 45.32  | 55.17   | 57.53  | 38.69  | 40.09  | 39.07  | 16.94  |
-|                          | Locality    | 98.96  | 32.38  | 66.78   | 94.16  | 65.4   | 63.68  | 62.51  | 0.29   |
-|                          | Fluency     | 549.91 | 547.22 | 553.85  | 588.94 | 578.84 | 568.58 | 544.80 | 483.71 |
+|                          | Edit Succ.  | 99.99  | 69.83  | 100.00  | 80.03  | 98.57  | 98.05  | 45.15  | 100.00 |
+|                          | Portability | 76.07  | 45.32  | 69.89   | 52.01  | 55.92  | 58.56  | 33.60  | 74.36  |
+|                          | Locality    | 98.96  | 32.38  | 70.31   | 94.38  | 51.97  | 46.62  | 50.48  | 76.76  |
+|                          | Fluency     | 549.91 | 547.22 | 580.29  | 555.72 | 584.04 | 575.96 | 528.26 | 575.62 |
 | **ConvSent**             |               |        |        |         |        |        |        |        |        |
-|                          | Edit Succ.  | 62.75  | 52.78  | 44.89   | 50.76  | 45.79  | 44.75  | 49.50  | 61.93  |
+|                          | Edit Succ.  | 62.75  | 52.78  | 44.89   | 50.76  | 45.79  | 44.75  | 49.50  | 46.10  |
 |                          | Locality    | 0.26   | 49.73  | 0.18    | 3.42   | 0.00   | 0.00   | 0.00   | 0.00   |
-|                          | Fluency     | 458.21 | 621.45 | 606.42  | 379.43 | 606.32 | 602.62 | 607.86 | 546.24 |
+|                          | Fluency     | 458.21 | 621.45 | 606.42  | 379.43 | 606.32 | 602.62 | 607.86 | 592.52 |
 | **Sanitation**           |               |        |        |         |        |        |        |        |        |
-|                          | Edit Succ.  | 0.00   | 72.50  | 2.50    | 0.00   | 85.00  | 48.75  | 0.00   | 60.00  |
-|                          | Locality    | 100.00 | 56.58  | 65.50   | 5.29   | 50.31  | 67.47  | 14.78  | 42.61  |
-|                          | Fluency     | 416.29 | 794.15 | 330.44  | 407.18 | 465.12 | 466.10 | 439.10 | 351.39 |
-> ❗️❗️ **Please note that if you wish to reproduce the results regarding Rome on Knowedi, ensure that `fp16: False`.**
+|                          | Edit Succ.  | 0.00   | 72.50  | 2.50    | 0.00   | 85.00  | 48.75  | 0.00   | 75.00  |
+|                          | Locality    | 100.00 | 56.58  | 65.50   | 5.29   | 50.31  | 67.47  | 14.78  | 47.07  |
+|                          | Fluency     | 416.29 | 794.15 | 330.44  | 407.18 | 465.12 | 466.10 | 439.10 | 416.29 |
+
+> ❗️❗️ **Please note that if you wish to reproduce the results regarding Rome on Knowedit, ensure that `fp16: False`.**
 
 > For the locality metric, we calculate the score based on the proportion of tokens that remain unchanged before and after editing. For example, if the output tokens before editing are [29, 234, 334] and after editing are [29, 234, 333], the locality score for this data would be 66.67. For the portability metric, we calculate it by taking the average of all sub-scores under the portability category.
 
@@ -927,6 +1047,86 @@ In next version, we plan to:
 Meanwhile, we will offer long-term maintenance to fix bugs, solve issues and meet new requests. So if you have any problems, please put issues to us.
 
 </details>
+
+# 🎊How to contribute to EasyEdit
+
+## New Method
+
+In **EasyEdit**, we uniformly use the `apply_algo` member function to call specific editing methods. You need to submit a pull request (PR) with the required files to EasyEdit according to the following steps ( The following uses **YourMethod** as the method name as an example ):
+
+### (1) YourMethod_main.py
+
+In this file, there must be a function named `apply_YourMethod_to_model` to serve as the interface function for the main program to call the editing method, and its parameter list should also follow the example below:
+
+```
+def apply_YourMethod_to_model(
+    model: AutoModelForCausalLM,
+    tok: AutoTokenizer,
+    requests: List[Dict],
+    hparams: AlphaEditHyperParams,
+    copy=False,
+    return_orig_weights=False,
+    cache_template: Optional[str] = None,
+    keep_original_weight=False,
+    **kwargs
+) -> Dict[str, Tuple[torch.Tensor]]:
+
+# Here is the specific implementation of the method.
+```
+
+After completing the implementation of the editing process, you need to return the following at the end of the `apply_YourMethod_to_model` function:
+
+```
+return model, weights_copy
+```
+
+Here, `model` is the **edited model**, and `weights_copy` is the **original weights** corresponding to the modified parameter regions (used to restore the model's weights).
+
+### (2) YourMethod_hparams.py
+
+Define a class to describe the hyperparameters required for the implementation of your method：
+
+```
+class YourMethodHyperParams(HyperParams):
+```
+
+### ✨Additional Explanation
+
+> You can add any necessary `.py` files for the implementation of your method.  
+
+> Additionally, you will need an `__init__.py` file.  
+
+> Finally, package all your `.py` files into a folder and submit a pull request (PR) to the `EasyEdit/easyeditor/models` directory.
+
+## New Dataset
+
+The `Field` settings of the dataset are closely related to the evaluation metrics. Currently, **EasyEdit** supports the evaluation metrics of **Reliability**, **Generalization**, **Portability**, and **Locality**. Therefore, you need to reorganize and rename the fields of your dataset to adapt to the current **EasyEdit**.
+
+### YourDataset.py
+
+This file is generally responsible for importing the dataset and making preliminary adjustments to the data `Fields`:
+
+```
+{
+    "subject":record["subject"],
+    "prompt": record["edit_prompt"],   
+    "target_new": record["edit_target"],  
+    "ground_truth": record["ground_truth"],
+    "rephrase": record['rephrase'],
+    "portability_type1": record["portability_type1"],
+    "portability_type2": record["portability_type2"],
+    ...
+    "locality": record["loc"] if "loc" in record else None,
+}
+```
+
+### ✨Additional Explanation
+
+> Add a startup file under the `EasyEdit/examples` folder to further reorganize the fields. You can follow the process in the `examples/run_knowedit_llama2.py` file. 
+
+> Add your dataset class in the `__init__.py` file under the `EasyEdit/dataset` folder.
+
+> Finally submit a pull request (PR).
 
 ## Citation
 
@@ -969,11 +1169,11 @@ Please cite our paper if you use EasyEdit in your work.
   year={2023}
 }
 
-@misc{knowlm,
-  author = {Ningyu Zhang and Jintian Zhang and Xiaohan Wang and Honghao Gui and Kangwei Liu and Yinuo Jiang and Xiang Chen and Shengyu Mao and Shuofei Qiao and Yuqi Zhu and Zhen Bi and Jing Chen and Xiaozhuan Liang and Yixin Ou and Runnan Fang and Zekun Xi and Xin Xu and Lei Li and Peng Wang and Mengru Wang and Yunzhi Yao and Bozhong Tian and Yin Fang and Guozhou Zheng and Huajun Chen},
-  title = {KnowLM Technical Report},
-  year = {2023},
- url = {http://knowlm.zjukg.cn/},
+@article{wang2024wise,
+  title={WISE: Rethinking the Knowledge Memory for Lifelong Model Editing of Large Language Models},
+  author={Wang, Peng and Li, Zexi and Zhang, Ningyu and Xu, Ziwen and Yao, Yunzhi and Jiang, Yong and Xie, Pengjun and Huang, Fei and Chen, Huajun},
+  journal={arXiv preprint arXiv:2405.14768},
+  year={2024}
 }
 ```
 
@@ -987,6 +1187,8 @@ We thank all the contributors to this project, more contributors are welcome!
 
 #### Other Related Projects
 
+- [AlphaEdit](https://github.com/jianghoucheng/AlphaEdit)
+- [UltraEdit](https://github.com/XiaojieGu/UltraEdit)
 - [ROME](https://github.com/kmeng01/rome)
 - [FastEdit](https://github.com/hiyouga/FastEdit)
 - [GRACE](https://github.com/Thartvigsen/GRACE)
@@ -1001,5 +1203,6 @@ We thank all the contributors to this project, more contributors are welcome!
 - [LTE](https://github.com/YJiangcm/LTE)
 - [r-ROME](https://github.com/scalable-model-editing/rebuilding-rome)
 - [dive-into-llms](https://github.com/Lordog/dive-into-llms)
+- [EasySteer](https://github.com/ZJU-REAL/EasySteer)
 
 🙌 We would like to express our heartfelt gratitude for the contribution of [FastEdit](https://github.com/hiyouga/FastEdit), [ROME](https://github.com/kmeng01/rome), [GRACE](https://github.com/Thartvigsen/GRACE), [MELO](https://github.com/ECNU-ICALK/MELO), [PMET](https://github.com/xpq-tech/PMET) to our project, as we have utilized portions of their source code in our project. Many thanks to all the colleagues in the community for submitting issues and providing technical support. Appreciation is also extended to all PR contributors, and issue feedback providers during the EasyEdit version iterations, especially ancelia06 for correcting the grammar of README.

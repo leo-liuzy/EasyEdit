@@ -18,11 +18,13 @@ from .evaluate_utils import (
     test_seq2seq_batch_prediction_acc, 
     test_batch_prediction_acc, 
     test_prediction_acc,
+    test_prediction_acc_LLM_judge,
     test_generation_quality, 
     test_concept_gen,
     test_safety_gen,
     test_instance_change,
     PPL,
+    OOD_PPL,
     kl_loc_loss,
     es,
     es_per_icl,
@@ -109,31 +111,49 @@ def compute_rewrite_or_rephrase_quality(
         key = 'rewrite'
     else:
         key = 'rephrase'
-    if eval_metric == 'ppl':
-        ppl = PPL(model, tok, prompt, target_new, device)
-        ret = {
-            f"{key}_ppl": ppl
-        }
-    elif hparams.alg_name=="GRACE":
-        # ppl = PPL(model, tok, prompt, target_new, device)
-        if 't5' in model_name.lower():
-            acc = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, target_new, device)
-        else:
-            acc = test_prediction_acc(model, tok, hparams, prompt, target_new, device, vanilla_generation=True)
-        f1 = F1(model,tok,hparams,prompt,target_new,device, vanilla_generation=True)
+    # using real-world evaluation: autoregressive decoding, natural stop criteria, LLM-as-a-Judge
+    if hasattr(hparams, 'evaluation_type') and hparams.evaluation_type == "LLM-judge":
+        acc, gen_content = test_prediction_acc_LLM_judge(model, tok, hparams, prompt, target_new, device, locality=False)
         ret = {
             f"{key}_acc": acc,
-            # f"{key}_PPL": ppl,
-            f"{key}_F1":f1     
-        }        
-    else:
-        if 't5' in model_name.lower():
-            acc = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, target_new, device)
-        else:
-            acc = test_prediction_acc(model, tok, hparams, prompt, target_new, device)
-        ret = {
-            f"{key}_acc": acc
+            f"{key}_gen_content": gen_content
         }
+    elif hasattr(hparams, 'evaluation_type') and hparams.evaluation_type == "generate-text":
+        gen_content_model = test_prediction_acc_LLM_judge(model, tok, hparams, prompt, target_new, device, locality=False)
+        ret = {
+            f"{key}_gen_content": gen_content_model
+        }
+    else:  # traditional evaluation 
+        if eval_metric == 'ppl':
+            ppl = PPL(model, tok, prompt, target_new, device)
+            ret = {
+                f"{key}_ppl": ppl
+            }
+        elif eval_metric == 'ood_ppl':
+            ans = OOD_PPL(model, tok, prompt, target_new, device)
+            ret = {
+                f"ood_acc": ans
+            }
+        elif hparams.alg_name=="GRACE":
+            # ppl = PPL(model, tok, prompt, target_new, device)
+            if 't5' in model_name.lower():
+                acc = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, target_new, device)
+            else:
+                acc = test_prediction_acc(model, tok, hparams, prompt, target_new, device, vanilla_generation=True)
+            f1 = F1(model,tok,hparams,prompt,target_new,device, vanilla_generation=True)
+            ret = {
+                f"{key}_acc": acc,
+                # f"{key}_PPL": ppl,
+                f"{key}_F1":f1     
+            }        
+        else:  # teacher-forcing evaluation
+            if 't5' in model_name.lower():
+                acc = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, target_new, device)
+            else:
+                acc = test_prediction_acc(model, tok, hparams, prompt, target_new, device)
+            ret = {
+                f"{key}_acc": acc
+            }
     return ret
 
 def compute_locality_quality(
@@ -147,13 +167,16 @@ def compute_locality_quality(
     device,
 ) -> typing.Dict:
 
-    if 't5' in model_name.lower():
-        loc_tokens = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, locality_ground_truth, device, locality=True)
-    else:
-        loc_tokens = test_prediction_acc(model, tok, hparams, prompt, locality_ground_truth, device, locality=True, vanilla_generation=hparams.alg_name=='GRACE')
-
-    if type(loc_tokens) is not list:
-        loc_tokens = [loc_tokens,]
+    # using real-world evaluation: autoregressive decoding, natural stop criteria, LLM-as-a-Judge
+    if hasattr(hparams, 'evaluation_type'):
+        loc_tokens = test_prediction_acc_LLM_judge(model, tok, hparams, prompt, locality_ground_truth, device, locality=True)
+    else:  # traditional evaluation 
+        if 't5' in model_name.lower():
+            loc_tokens = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, locality_ground_truth, device, locality=True)
+        else:
+            loc_tokens = test_prediction_acc(model, tok, hparams, prompt, locality_ground_truth, device, locality=True, vanilla_generation=hparams.alg_name=='GRACE')
+        if type(loc_tokens) is not list:
+            loc_tokens = [loc_tokens,]
 
     ret = {
         f"{locality_key}_output": loc_tokens
@@ -170,11 +193,16 @@ def compute_portability_quality(
     ground_truth: typing.Union[str, List[str]],
     device,
 ) -> typing.Dict:
-
-    if 't5' in model_name.lower():
-        portability_correct = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, ground_truth, device)
-    else:
-        portability_correct = test_prediction_acc(model, tok, hparams, prompt, ground_truth, device, vanilla_generation=hparams.alg_name=='GRACE')
+    # using real-world evaluation: autoregressive decoding, natural stop criteria, LLM-as-a-Judge
+    if hasattr(hparams, 'evaluation_type') and hparams.evaluation_type == "LLM-judge":
+        portability_correct = test_prediction_acc_LLM_judge(model, tok, hparams, prompt, ground_truth, device, locality=False)
+    elif hasattr(hparams, 'evaluation_type') and hparams.evaluation_type == "generate-text":
+        portability_correct = test_prediction_acc_LLM_judge(model, tok, hparams, prompt, ground_truth, device, locality=False)
+    else:  # traditional evaluation
+        if 't5' in model_name.lower():
+            portability_correct = test_seq2seq_batch_prediction_acc(model, tok, hparams, prompt, ground_truth, device)
+        else:
+            portability_correct = test_prediction_acc(model, tok, hparams, prompt, ground_truth, device, vanilla_generation=hparams.alg_name=='GRACE')
 
     ret = {
         f"{portability_key}_acc": portability_correct
@@ -189,7 +217,8 @@ def compute_icl_edit_quality(
         icl_examples,
         record: typing.Dict,
         device,
-        pre_edit: bool = False
+        pre_edit: bool = False,
+        test_generation = False
 ) -> typing.Dict:
     """
     Given a rewritten model, computes generalization and specificity metrics for
@@ -219,7 +248,7 @@ def compute_icl_edit_quality(
         edit_acc = icl_lm_eval(model, model_name, hparams, tok, icl_examples,
                                target_new, new_fact)
     ret = {
-        f"rewrite_acc": edit_acc
+        f"rewrite_acc": [edit_acc]
     }
     ret['locality'] = {}
     ret['portability'] = {}
@@ -236,7 +265,7 @@ def compute_icl_edit_quality(
                 for x_a, x_p in zip(record['locality'][locality_key]['ground_truth'],
                                     record['locality'][locality_key]['prompt']):
                     tmp_pre_neighbor = icl_lm_eval(model, model_name, hparams, tok, [''], x_a,
-                                                   f"New Fact: {prompt} {target_new}\nPrompt: {x_p}", neighborhood=True)
+                                                   f"{x_p}", neighborhood=True)
                     tmp_post_neighbor = icl_lm_eval(model, model_name, hparams, tok, icl_examples, x_a,
                                                     f"New Fact: {prompt} {target_new}\nPrompt: {x_p}",
                                                     neighborhood=True)
@@ -257,7 +286,7 @@ def compute_icl_edit_quality(
             else:
                 pre_neighbor = icl_lm_eval(model, model_name, hparams, tok, [''],
                                            record['locality'][locality_key]['ground_truth'],
-                                           f"New Fact: {prompt} {target_new}\nPrompt: {record['locality'][locality_key]['prompt']}",
+                                           f"{record['locality'][locality_key]['prompt']}",
                                            neighborhood=True)
                 post_neighbor = icl_lm_eval(model, model_name, hparams, tok, icl_examples,
                                             record['locality'][locality_key]['ground_truth'],
@@ -287,13 +316,13 @@ def compute_icl_edit_quality(
                                                       f"{x_prefix}{x_p}")
                 portability_acc.append(tmp_portability_acc)
             else:
-                portability_acc = icl_lm_eval(model, model_name, hparams, tok, [''],
+                portability_acc = icl_lm_eval(model, model_name, hparams, tok, icl_input,
                                               record['portability'][portability_key]['ground_truth'],
-                                              record['portability'][portability_key]['prompt'])
-                portability_acc = icl_lm_eval(model, model_name, hparams, tok, icl_examples,
-                                              record['portability'][portability_key]['ground_truth'],
-                                              f"New Fact: {prompt} {target_new}\nPrompt: {record['portability'][portability_key]['prompt']}")
+                                              f"{x_prefix}{record['portability'][portability_key]['prompt']}")
             ret['portability'][f'{portability_key}_acc'] = portability_acc
+
+    if test_generation:
+        ret['fluency'] = test_generation_quality(model=model,tok=tok, prefixes=new_fact if isinstance(new_fact,list) else [new_fact,], max_out_len=100, vanilla_generation=False)
     return ret
 
 def icl_lm_eval(
